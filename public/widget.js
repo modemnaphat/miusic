@@ -21,9 +21,9 @@ function placeholder() {
   $('cover').hidden = true;
   $('cover').removeAttribute('src');
   $('fallback').hidden = false;
-  $('title').textContent = 'Song';
-  $('artist').textContent = 'Artist';
-  $('state').textContent = 'NOT PLAYING';
+  $('title').textContent = 'Not playing';
+  $('artist').textContent = 'Play something on Spotify';
+  $('state').textContent = 'READY';
   $('spotify').href = 'https://open.spotify.com/';
   $('elapsed').textContent = '0:00';
   $('duration').textContent = '0:00';
@@ -47,14 +47,14 @@ function render(data) {
     if (!current?.track) placeholder();
     return;
   }
-  if (!data.playing) { placeholder(); return; }
+  if (hidePaused && !data.playing) { hide(); return; }
   clearTimeout(staleTimer);
   current = data;
   receivedAt = performance.now();
   const track = data.track;
   $('title').textContent = track.title;
   $('artist').textContent = track.artist;
-  $('state').textContent = demo ? 'DEMO · NOW PLAYING' : data.playing ? 'NOW PLAYING' : 'PAUSED';
+  $('state').textContent = demo ? 'DEMO · NOW PLAYING' : data.playing ? 'NOW PLAYING' : 'Paused';
   $('spotify').href = /^https:\/\/open\.spotify\.com\//.test(track.url) ? track.url : 'https://open.spotify.com/';
   $('cover').hidden = true; $('fallback').hidden = false;
   if (track.image && /^https:\/\//.test(track.image)) {

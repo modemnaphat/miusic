@@ -98,7 +98,7 @@ node scripts/build.js
 - เข้าเว็บและล็อกอินบัญชี Spotify แล้วเปิดเพลงใน Spotify
 - ดูเพลงจริงในพรีวิวและ OBS ตรวจปก ชื่อ ศิลปิน และเวลา
 - pause/resume, seek, เปลี่ยนเพลง และชื่อเพลงยาว/ภาษาไทย
-- โหมดซ่อนตอนหยุดเพลง กับโหมดแสดง placeholder: Song / Artist
+- โหมดซ่อนตอนหยุดเพลง กับโหมดแสดง placeholder: Not playing / Play something on Spotify
 - สร้างลิงก์ใหม่: ลิงก์เก่าต้องหยุดทำงาน
 - ล็อกอินสองบัญชีในคนละ browser profile: แต่ละคนต้องได้ลิงก์/เพลง/ธีมของตนเอง
 - เปลี่ยนลิงก์หรือตัดการเชื่อมต่อบัญชีหนึ่ง: อีกบัญชีต้องยังทำงาน
@@ -119,8 +119,8 @@ node scripts/build.js
 - Upstash REST: https://upstash.com/docs/redis/features/restapi
 
 ## Placeholder เมื่อไม่ได้เล่นเพลง
-- ปิดตัวเลือก “ซ่อนวิดเจ็ตเมื่อหยุดเพลง” เพื่อแสดงปกแผ่นเสียง placeholder พร้อม Song / Artist และเวลา 0:00
-- เมื่อ Spotify แจ้ง pause จะแสดง placeholder; เมื่อกลับมาเล่นจะแสดงเพลงจริง
+- ปิดตัวเลือก “ซ่อนวิดเจ็ตเมื่อหยุดเพลง” เพื่อแสดงปกแผ่นเสียง placeholder พร้อม Not playing / Play something on Spotify และเวลา 0:00
+- เมื่อ Spotify แจ้ง pause จะคงปก ชื่อเพลงและศิลปินเดิม พร้อมสถานะ Paused และหยุดเวลา; เมื่อเล่นต่อเวลาเดินตามปกติ
 - เมื่อไม่มีเพลงตั้งแต่เปิดวิดเจ็ตจะแสดง placeholder ทันที
 - ระหว่างเปลี่ยนเพลง หากข้อมูลหายชั่วคราว จะคงภาพเพลงล่าสุดไว้ไม่เกิน 15 วินาทีก่อนเปลี่ยนเป็น placeholder
 - หากเปิดตัวเลือกซ่อน วิดเจ็ตยังซ่อนตามเดิม; ลิงก์ที่ถูกยกเลิกจะซ่อนทันที
@@ -136,3 +136,13 @@ node scripts/build.js
 - ช่องว่างเดิม: ทดสอบ API รายคำขอ แต่ไม่มีการทดสอบวงจร polling/visibility และการดึงข้อมูลเหลื่อมจังหวะของสอง client
 - ยังต้องทดสอบใน OBS จริงหลัง deploy: เปลี่ยนเพลงขณะเปิดพรีวิว, ปิดพรีวิวแล้วลองอีกครั้ง, pause/resume
 - ลิงก์ OBS เดิมใช้ต่อได้ หลัง deploy ให้ Refresh cache of current page ใน Browser Source เพื่อโหลด JavaScript ใหม่
+
+
+## การกลับจาก Spotify และข้อความบน iOS
+- API ส่ง Content-Type: application/json; charset=utf-8
+- เมื่อ OAuth state/cookie หาย หมดอายุ หรือถูกใช้แล้ว จะกลับหน้าแรกพร้อมคำแนะนำเริ่มใหม่ แทนการแสดง JSON
+- ยังคงตรวจ state และ cookie ตามเดิม ไม่ข้ามการยืนยันเพื่อให้ล็อกอินผ่าน
+- ข้อผิดพลาดจากผู้ให้บริการไม่ส่ง code/token/state ลง URL หน้าข้อความ
+- การจำลองก่อนแก้: missing-cookie recovery และ explicit charset ไม่ผ่าน 2 ข้อ; หลังแก้ชุดทดสอบทั้งหมดผ่าน 41 ข้อ
+- การตรวจ production root ด้วย desktop/iPhone User-Agent ได้ 200 text/html ทั้งคู่ จึงยังไม่ยืนยันต้นเหตุกรณีผู้ใช้รายงานว่าเปิดหน้าแรกบน iOS แล้วเห็น JSON
+- หากพบซ้ำ ให้เริ่มจาก Safari แท็บใหม่ที่ https://miusic.vercel.app/ โดยพิมพ์ URL เอง; ตรวจเฉพาะ pathname ของหน้าที่ผิดพลาดโดยไม่เผย OAuth query หรือ widget fragment

@@ -10,6 +10,7 @@
 <main class="layout">
 <section class="intro"><span class="eyebrow">SPOTIFY × OBS</span><h1>เพลงที่ใช่<br><span>ในสตรีมของคุณ.</span></h1>
 <p>เพลงของคุณกำลังเล่นอยู่ที่ไหน ก็แสดงบนสตรีมได้<br>เข้าสู่ระบบด้วย Spotify แล้วรับลิงก์ OBS ของคุณเอง</p></section>
+<p id="message" class="message" role="status" aria-live="polite"></p>
 <section class="preview-panel" aria-label="ตัวอย่างวิดเจ็ต">
 <div class="panel-heading"><span>ตัวอย่างบนสตรีม</span><span id="preview-label" class="pill">เพลงตัวอย่าง</span></div>
 <div class="preview-stage"><iframe id="preview" title="ตัวอย่าง Spotify widget" src="/widget.html?demo=1" width="640" height="180"></iframe></div>
@@ -35,6 +36,6 @@
 <p class="muted">เปิด “Shutdown source when not visible” เพื่อลดการเรียกข้อมูลเมื่อไม่ใช้</p>
 <div class="export-bottom"><span class="muted">เก็บลิงก์นี้เป็นส่วนตัว ผู้ที่มีลิงก์สามารถดูเพลงที่คุณเล่นได้</span><button id="rotate" class="text-button" hidden>สร้างลิงก์ใหม่</button></div>
 </section>
-<p id="message" class="message" role="status" aria-live="polite"></p>
+
 <footer>Built for your next stream. <span>miusic / now playing</span></footer>
 </main></body></html>

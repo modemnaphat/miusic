@@ -79,7 +79,12 @@ $('disconnect').addEventListener('click', () => {
 $('logout').addEventListener('click', () => action('logout', 'ออกจากหน้าตั้งค่าแล้ว วิดเจ็ตใน OBS ยังทำงานต่อ'));
 const auth = new URLSearchParams(location.search).get('auth');
 if (auth) {
-  message('ยกเลิกการเชื่อม Spotify แล้ว', true);
+  const messages = {
+    cancelled: 'ยกเลิกการเชื่อม Spotify แล้ว กดเชื่อมบัญชีเพื่อเริ่มใหม่ได้',
+    expired: 'การเข้าสู่ระบบไม่สมบูรณ์หรือหมดอายุ กรุณาเริ่มเชื่อม Spotify ใหม่จากหน้านี้ หากเปิดจากแอปแชต ให้เปิดหน้าแรกใน Safari หรือ Chrome แล้วเริ่มใหม่ในเบราว์เซอร์เดียวกัน',
+    unavailable: 'เชื่อม Spotify ไม่สำเร็จชั่วคราว กรุณาลองอีกครั้ง หากยังไม่ได้ ให้ตรวจการตั้งค่า Spotify และฐานข้อมูล'
+  };
+  message(messages[auth] || 'เชื่อม Spotify ไม่สำเร็จ กรุณาเริ่มใหม่จากหน้านี้', true);
   history.replaceState(null, '', '/');
 }
 load();

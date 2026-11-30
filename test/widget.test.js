@@ -76,8 +76,8 @@ test('persistent missing playback becomes a placeholder instead of showing an ol
   await w.poll({ data: { track: null, playing: false } });
   await w.advance(15000);
   assert.equal(w.visible(), true);
-  assert.equal(w.get('title').textContent, 'Song');
-  assert.equal(w.get('artist').textContent, 'Artist');
+  assert.equal(w.get('title').textContent, 'Not playing');
+  assert.equal(w.get('artist').textContent, 'Play something on Spotify');
 });
 test('revoked credentials hide immediately', async () => {
   const w = await widget({ data: song() });
@@ -91,16 +91,16 @@ test('rate limits retain bounded display and respect Retry-After', async () => {
   assert.equal(w.visible(), true);
   await w.advance(15000);
   assert.equal(w.visible(), true);
-  assert.equal(w.get('title').textContent, 'Song');
-  assert.equal(w.get('artist').textContent, 'Artist');
+  assert.equal(w.get('title').textContent, 'Not playing');
+  assert.equal(w.get('artist').textContent, 'Play something on Spotify');
 });
-test('explicit pause obeys hidePaused; disabling it shows placeholder', async () => {
+test('explicit pause obeys hidePaused; disabling it shows the paused song', async () => {
   const hidden = await widget({ data: song('Song A', { playing: false }) }, true);
   assert.equal(hidden.visible(), false);
   const visible = await widget({ data: song('Song A', { playing: false }) });
   assert.equal(visible.visible(), true);
-  assert.equal(visible.get('state').textContent, 'NOT PLAYING');
-  assert.equal(visible.get('title').textContent, 'Song');
+  assert.equal(visible.get('state').textContent, 'Paused');
+  assert.equal(visible.get('title').textContent, 'Song A');
 });
 test('cached response schedules next fetch at cache expiry', async () => {
   const w = await widget({ data: song('Song A', { nextPollMs: 750, ageMs: 4250 }) });
@@ -118,8 +118,8 @@ test('network failures retain the card briefly and recover without a long initia
 test('no music on first load shows placeholder art and cleared times', async () => {
   const w = await widget({ data: { track: null, playing: false } });
   assert.equal(w.visible(), true);
-  assert.equal(w.get('title').textContent, 'Song');
-  assert.equal(w.get('artist').textContent, 'Artist');
+  assert.equal(w.get('title').textContent, 'Not playing');
+  assert.equal(w.get('artist').textContent, 'Play something on Spotify');
   assert.equal(w.get('cover').hidden, true);
   assert.equal(w.get('fallback').hidden, false);
   assert.equal(w.get('elapsed').textContent, '0:00');
@@ -128,14 +128,27 @@ test('no music on first load shows placeholder art and cleared times', async () 
   await w.poll({ data: song('Back to music') });
   assert.equal(w.get('title').textContent, 'Back to music');
 });
-test('pause clears previous artwork and resumes with the real track', async () => {
+test('pause preserves artwork and freezes progress; resume advances again', async () => {
   const track = { title: 'Real song', artist: 'Real artist', image: 'https://i.scdn.co/cover', url: '' };
   const w = await widget({ data: song('Real song', { track }) });
-  await w.poll({ data: song('Real song', { track, playing: false }) });
-  assert.equal(w.get('cover').getAttribute('src'), undefined);
-  assert.equal(w.get('fallback').hidden, false);
-  assert.equal(w.get('title').textContent, 'Song');
+  w.get('cover').complete = true;
+  w.get('cover').naturalWidth = 300;
+  await w.poll({ data: song('Real song', { track, playing: false, ageMs: 4000 }) });
+  assert.equal(w.get('cover').getAttribute('src'), track.image);
+  assert.equal(w.get('cover').hidden, false);
+  assert.equal(w.get('fallback').hidden, true);
+  assert.equal(w.get('title').textContent, 'Real song');
+  assert.equal(w.get('artist').textContent, 'Real artist');
+  assert.equal(w.get('state').textContent, 'Paused');
+  assert.equal(w.get('elapsed').textContent, '0:10');
+  await w.advance(3000);
+  vm.runInContext('tick()', w.context);
+  assert.equal(w.get('elapsed').textContent, '0:10');
   await w.poll({ data: song('Real song', { track }) });
+  await w.advance(2000);
+  vm.runInContext('tick()', w.context);
+  assert.equal(w.get('elapsed').textContent, '0:12');
+  assert.equal(w.get('state').textContent, 'NOW PLAYING');
   assert.equal(w.get('title').textContent, 'Real song');
   assert.equal(w.get('cover').getAttribute('src'), track.image);
 });

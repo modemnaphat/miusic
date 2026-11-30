@@ -85,13 +85,18 @@ test('OAuth requires matching browser state and rejects callback replay', async 
   assert.equal(target.searchParams.get('code_challenge_method'), 'S256');
   assert.equal(target.searchParams.get('redirect_uri'), f.env.APP_URL + '/api/callback');
   const path = 'callback?code=ok&state=' + state;
-  assert.equal((await f.request(path)).status, 400);
+  const missingCookie = await f.request(path);
+  assert.equal(missingCookie.status, 302);
+  assert.equal(missingCookie.headers.get('location'), '/?auth=expired');
+  assert.equal(f.account(), null);
   const headers = { Cookie: login.headers.get('set-cookie').split(';')[0] };
   const callback = await f.request(path, { headers });
   assert.equal(callback.status, 302);
   assert.equal(f.account().name, 'Streamer');
   assert.match(callback.headers.get('set-cookie'), /HttpOnly; Secure; SameSite=Lax/);
-  assert.equal((await f.request(path, { headers })).status, 400);
+  const replay = await f.request(path, { headers });
+  assert.equal(replay.status, 302);
+  assert.equal(replay.headers.get('location'), '/?auth=expired');
 });
 test('another Spotify account cannot replace the owner connection', async () => {
   const f = fixture(); f.seed(); f.state.profile = 'someone-else';
@@ -269,4 +274,55 @@ test('empty Spotify results expire quickly during a track transition', async () 
   f.state.noContent = false;
   f.advance(1000);
   assert.ok((await (await f.playing()).json()).track);
+});
+
+test('missing OAuth cookie returns to dashboard with retry guidance without exchanging a token', async () => {
+  const f = fixture();
+  const login = await f.request('login');
+  const state = new URL(login.headers.get('location')).searchParams.get('state');
+  const response = await f.request('callback?code=private-code&state=' + state);
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('location'), '/?auth=expired');
+  assert.equal(f.calls.some(url => url.endsWith('/api/token')), false);
+  assert.equal(f.account(), null);
+});
+test('API JSON explicitly declares UTF-8', async () => {
+  const f = fixture();
+  const response = await f.request('playing');
+  assert.match(response.headers.get('content-type'), /charset=utf-8/i);
+  assert.equal(typeof (await response.json()).error, 'string');
+});
+
+test('mismatched OAuth state cannot connect an account even with a valid browser cookie', async () => {
+  const f = fixture();
+  const login = await f.request('login');
+  const response = await f.request('callback?code=private-code&state=wrong-state', {
+    headers: { Cookie: login.headers.get('set-cookie').split(';')[0] }
+  });
+  assert.equal(response.headers.get('location'), '/?auth=expired');
+  assert.equal(f.account(), null);
+  assert.equal(f.calls.some(url => url.endsWith('/api/token')), false);
+});
+test('expired OAuth state returns recovery page without exchanging authorization code', async () => {
+  const f = fixture();
+  const login = await f.request('login');
+  const state = new URL(login.headers.get('location')).searchParams.get('state');
+  f.advance(600001);
+  const response = await f.request('callback?code=private-code&state=' + state, {
+    headers: { Cookie: login.headers.get('set-cookie').split(';')[0] }
+  });
+  assert.equal(response.headers.get('location'), '/?auth=expired');
+  assert.equal(f.account(), null);
+  assert.equal(f.calls.some(url => url.endsWith('/api/token')), false);
+});
+test('OAuth provider failure returns a safe fixed message without leaking code', async () => {
+  const f = fixture(); f.state.invalidGrant = true;
+  const login = await f.request('login');
+  const state = new URL(login.headers.get('location')).searchParams.get('state');
+  const response = await f.request('callback?code=private-code&state=' + state, {
+    headers: { Cookie: login.headers.get('set-cookie').split(';')[0] }
+  });
+  assert.equal(response.headers.get('location'), '/?auth=expired');
+  assert.equal(response.headers.get('location').includes('private-code'), false);
+  assert.equal(f.account(), null);
 });
