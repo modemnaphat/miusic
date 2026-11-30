@@ -5,9 +5,32 @@ const hidePaused = params.get('hidePaused') !== '0';
 const $ = id => document.getElementById(id);
 const theme = params.get('theme');
 if (['light', 'glass'].includes(theme)) document.body.classList.add(theme);
+const POLL_MS = 5000;
+const STALE_MS = 15000;
 let current = null, receivedAt = 0, staleTimer;
 const time = ms => { const seconds = Math.max(0, Math.floor(ms / 1000)); return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'); };
-function hide() { current = null; $('card').classList.add('hidden'); }
+function hide() {
+  clearTimeout(staleTimer);
+  current = null;
+  $('card').classList.add('hidden');
+}
+function placeholder() {
+  clearTimeout(staleTimer);
+  if (hidePaused) { hide(); return; }
+  current = null;
+  $('cover').hidden = true;
+  $('cover').removeAttribute('src');
+  $('fallback').hidden = false;
+  $('title').textContent = 'Song';
+  $('artist').textContent = 'Artist';
+  $('state').textContent = 'NOT PLAYING';
+  $('spotify').href = 'https://open.spotify.com/';
+  $('elapsed').textContent = '0:00';
+  $('duration').textContent = '0:00';
+  $('progress').style.width = '0%';
+  $('card').classList.remove('hidden');
+  measure();
+}
 function measure() {
   const span = $('title'), box = span.parentElement;
   box.classList.remove('long');
@@ -19,10 +42,15 @@ function measure() {
   }
 }
 function render(data) {
+  // Empty results can occur between tracks. Keep the last good frame only until its deadline.
+  if (!data.track) {
+    if (!current?.track) placeholder();
+    return;
+  }
+  if (!data.playing) { placeholder(); return; }
   clearTimeout(staleTimer);
   current = data;
   receivedAt = performance.now();
-  if (!data.track || (hidePaused && !data.playing)) { hide(); return; }
   const track = data.track;
   $('title').textContent = track.title;
   $('artist').textContent = track.artist;
@@ -37,9 +65,12 @@ function render(data) {
   $('card').classList.remove('hidden');
   measure();
   tick();
-  if (!demo) staleTimer = setTimeout(hide, 45000);
+  if (!demo) staleTimer = setTimeout(placeholder, STALE_MS);
 }
-$('cover').addEventListener('load', () => { $('cover').hidden = false; $('fallback').hidden = true; });
+$('cover').addEventListener('load', () => {
+  if (!current?.track?.image || $('cover').getAttribute('src') !== current.track.image) return;
+  $('cover').hidden = false; $('fallback').hidden = true;
+});
 $('cover').addEventListener('error', () => { $('cover').hidden = true; $('fallback').hidden = false; });
 window.addEventListener('resize', measure);
 function tick() {
@@ -50,23 +81,33 @@ function tick() {
   $('progress').style.width = (current.duration ? progress / current.duration * 100 : 0) + '%';
 }
 let failures = 0;
+const retryDelay = (res, fallback) => {
+  const seconds = Number(res.headers.get('retry-after'));
+  return Number.isFinite(seconds) && seconds > 0 ? Math.max(1000, seconds * 1000) : fallback;
+};
 async function poll() {
   if (!key) { hide(); return; }
-  let delay = 15000;
+  let delay = POLL_MS;
   try {
     const res = await fetch('/api/playing', { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store', signal: AbortSignal.timeout(12000) });
-    if (res.status === 429 || res.status === 503) {
-      delay = Math.max(15000, (Number(res.headers.get('retry-after')) || 30) * 1000);
-      hide();
+    if (res.status === 429) {
+      delay = retryDelay(res, 30000);
+    } else if (res.status === 503) {
+      // A concurrent preview may hold the account lock. Honor its short retry.
+      delay = retryDelay(res, 3000);
     } else if (!res.ok) {
-      hide(); delay = res.status === 401 || res.status === 403 ? 60000 : 30000;
+      if (res.status === 401 || res.status === 403) { hide(); delay = 60000; }
+      else { failures++; delay = Math.min(30000, 1000 * Math.pow(2, Math.min(failures, 5))); }
     } else {
       const data = await res.json();
-      // Server supplies cache age so OBS clock differences don't affect progress.
+      const next = Number(data.nextPollMs);
+      delay = Number.isFinite(next) && next > 0
+        ? Math.max(250, Math.min(POLL_MS, next)) : data.track ? POLL_MS : 1000;
       render(data); failures = 0;
     }
   } catch {
-    hide(); failures++; delay = Math.min(60000, 15000 * Math.pow(2, Math.min(failures, 2)));
+    // Don't blank a healthy frame for a brief network interruption.
+    failures++; delay = Math.min(30000, 1000 * Math.pow(2, Math.min(failures, 5)));
   }
   setTimeout(poll, delay);
 }

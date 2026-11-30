@@ -37,7 +37,7 @@ function fixture() {
       if (state.rateLimit) return new Response(null, { status: 429, headers: { 'Retry-After': '40' } });
       if (state.noContent) return new Response(null, { status: 204 });
       return Response.json({ currently_playing_type: 'track', is_playing: true, progress_ms: 3000,
-        item: { id: options.headers.Authorization === 'Bearer access-secret-second' ? 'song-second' : 'song-owner', name: '<script>safe text</script>', duration_ms: 200000,
+        item: { id: state.trackId || (options.headers.Authorization === 'Bearer access-secret-second' ? 'song-second' : 'song-owner'), name: '<script>safe text</script>', duration_ms: 200000,
           artists: [{ name: 'Artist' }], album: { images: [{ url: 'https://i.scdn.co/cover' }] },
           external_urls: { spotify: 'https://open.spotify.com/track/song' } } });
     }
@@ -110,9 +110,9 @@ test('playback returns public metadata only and reuses cache with age', async ()
   const first = await (await f.playing()).json();
   assert.equal(first.track.artist, 'Artist');
   assert.equal(JSON.stringify(first).includes('secret'), false);
-  f.advance(5000);
+  f.advance(1000);
   const cached = await (await f.playing()).json();
-  assert.equal(cached.ageMs, 5000);
+  assert.equal(cached.ageMs, 1000);
   assert.equal(f.calls.filter(url => url.includes('/currently-playing')).length, 1);
 });
 test('expired token refresh persists rotated refresh token', async () => {
@@ -242,4 +242,31 @@ test('expired sessions cannot read private status or mutate records', async () =
   assert.equal((await f.request('rotate', { method: 'POST', headers: {
     Cookie: f.session, Origin: f.env.APP_URL
   } })).status, 401);
+});
+
+test('track switch is visible at five seconds instead of waiting for the old cache', async () => {
+  const f = fixture(); f.seed();
+  const first = await (await f.playing()).json();
+  f.state.trackId = 'next-song';
+  f.advance(5000);
+  const next = await (await f.playing()).json();
+  assert.notEqual(first.track.id, next.track.id);
+  assert.equal(next.track.id, 'next-song');
+});
+test('staggered OBS poll uses cache age to catch the next refresh', async () => {
+  const f = fixture(); f.seed();
+  await f.playing();
+  f.advance(4000);
+  const cached = await (await f.playing()).json();
+  assert.equal(cached.ageMs, 4000);
+  assert.equal(cached.nextPollMs, 1000);
+  assert.equal(f.calls.filter(url => url.includes('/currently-playing')).length, 1);
+});
+test('empty Spotify results expire quickly during a track transition', async () => {
+  const f = fixture(); f.seed(); f.state.noContent = true;
+  const empty = await (await f.playing()).json();
+  assert.equal(empty.track, null);
+  f.state.noContent = false;
+  f.advance(1000);
+  assert.ok((await (await f.playing()).json()).track);
 });
