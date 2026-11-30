@@ -1,1 +1,115 @@
 # miusic
+
+วิดเจ็ต Spotify Now Playing สำหรับ OBS โฮสต์บน Vercel รองรับหลายบัญชี
+Repository: https://github.com/modemnaphat/miusic
+
+HTML/CSS/JavaScript + Vercel Node.js Function ใช้ built-in APIs ไม่มีแพ็กเกจที่ต้องติดตั้ง
+ไม่ต้องเปิดเซิร์ฟเวอร์บนเครื่องตอนสตรีม
+
+## สถานะ
+โค้ดพร้อมสำหรับตั้งค่าและทดสอบบน Vercel ยังไม่ได้เชื่อมบัญชีจริงหรือ deploy
+ทดสอบ backend ด้วยข้อมูลจำลอง ใช้ Node 22 ขึ้นไป (Vercel ตั้งเป็น Node 24)
+ต้องตรวจ OAuth และ Browser Source จริงหลังตั้งค่า
+
+## ขั้นตอนนำขึ้นเว็บ (ทำทีละขั้น)
+1. นำไฟล์ในโฟลเดอร์นี้ขึ้น repository GitHub เดิม เก็บ README เดิมไว้หากมีข้อมูลสำคัญ
+2. ใน Vercel เลือก Add New Project แล้ว Import modemnaphat/miusic
+3. Framework Preset: Other, Root Directory: โฟลเดอร์หลัก
+   vercel.json กำหนด Build Command เป็น node scripts/build.js และ Output Directory เป็น dist ไว้แล้ว
+4. Deploy ครั้งแรกเพื่อรับ production URL หน้าเว็บจะแสดงว่าขาดค่าตั้งค่าใดบ้าง
+5. สร้าง Upstash Redis ผ่าน Vercel Marketplace แล้วเชื่อมกับโปรเจกต์
+   ใช้ REST URL/token (ไม่ใช่ redis:// URL) เลือกแผนและตรวจโควตาของผู้ให้บริการก่อนยืนยัน
+   Redis ใช้เก็บ token ข้ามการทำงานของ serverless functions; ไม่สามารถใช้หน่วยความจำอย่างเดียว
+6. ตั้ง Environment Variables เฉพาะ Production ตามตาราง แล้ว Redeploy
+7. ใน Spotify app ตั้ง Redirect URI ให้ตรงกับ APP_URL ตามด้วย /api/callback ทุกตัวอักษร
+   ตัวอย่าง https://miusic-example.vercel.app/api/callback
+   แทนที่ URI ชั่วคราวเดิม ไม่ต้องเปิด localhost
+8. เปิด production URL กดเข้าสู่ระบบด้วยบัญชี Spotify ของคุณ จากนั้นคัดลอก URL
+9. OBS > Sources > + > Browser: วาง URL, Width 640, Height 180
+   เปิด Shutdown source when not visible เพื่อลดคำขอเมื่อ source ไม่แสดง
+
+## Environment Variables
+ห้ามใส่ค่าจริงใน GitHub หรือส่ง Client Secret/token ในแชต
+
+| ชื่อ | ค่า |
+| --- | --- |
+| APP_URL | Production origin เช่น https://miusic-example.vercel.app ไม่มี path |
+| SPOTIFY_CLIENT_ID | Client ID จาก Spotify app |
+| APP_SECRET | สุ่ม 32 bytes เป็น hex 64 ตัว ใช้เข้ารหัส token และ cookie |
+| UPSTASH_REDIS_REST_URL | HTTPS REST URL ของฐานข้อมูล |
+| UPSTASH_REDIS_REST_TOKEN | REST token สำหรับอ่านและเขียน |
+
+หาก integration ให้ KV_REST_API_URL/KV_REST_API_TOKEN ให้คัดลอกค่าลงชื่อ UPSTASH_... ข้างต้น
+ใช้ PKCE จึงไม่ต้องใช้ Spotify Client Secret
+สร้าง APP_SECRET บนเครื่องด้วย Node ที่มีอยู่ได้ (เมื่อถึงขั้นตั้งค่า):
+`node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`
+อย่าเปลี่ยน APP_SECRET ระหว่างใช้งาน หากเปลี่ยนต้องล้างข้อมูล miusic ของแอปนี้ใน Redis และเชื่อม Spotify ใหม่
+อย่าใช้ฐานข้อมูลและ APP_URL ของ production สำหรับ preview deployment
+
+## วิธีทำงาน
+- หน้า / เป็นหน้าตั้งค่าของเจ้าของบัญชี มีตัวอย่างที่ระบุ DEMO ชัดเจน
+- /widget.html เป็นพื้นหลังโปร่งใส ไม่เล่นเสียง และซ่อนเมื่อไม่มีเพลง/เกิดข้อผิดพลาด
+- OBS อ่านข้อมูลทุก 15 วินาที จึงอาจเปลี่ยนเพลงช้าถึงประมาณ 15 วินาที
+- เวลาเพลงขยับฝั่งเบราว์เซอร์ทุก 500 ms แคชฝั่ง server ลดคำขอซ้ำ
+- token อยู่ใน Redis แบบ AES-256-GCM ไม่ส่ง Spotify token ให้ browser
+- สิทธิ์อ่านวิดเจ็ตอยู่ในส่วน # ของ URL แล้วส่งเป็น Authorization header ไม่อยู่ใน query log
+- ผู้ถือ URL ยังอ่านเพลงได้ จึงควรเก็บเป็นส่วนตัว สร้างลิงก์ใหม่เพื่อยกเลิกลิงก์เก่าได้
+- ออกจากหน้าตั้งค่าไม่หยุด OBS; ตัดการเชื่อมต่อลบ token ที่แอปเก็บและยกเลิกลิงก์
+- หากต้องการถอนสิทธิ์แอปที่ Spotify ด้วย ให้ลบแอปจากหน้า Apps ของบัญชี Spotify
+- รองรับ refresh token ที่หมุนเปลี่ยนค่า, 204/no playback, 401, 403, 429 และ Retry-After
+- OAuth ใช้บัญชีที่ Spotify /me ยืนยัน และป้องกัน state replay
+- แต่ละบัญชีมีข้อมูล token, widget URL, cache, lock และธีมของตัวเอง
+- API จัดการบัญชีใช้ ID จาก cookie ที่เข้ารหัสเท่านั้น ไม่รับ userId จาก client
+- Widget URL เป็นสิทธิ์อ่านเพลงของบัญชีนั้น ใช้จัดการบัญชีไม่ได้
+- เปลี่ยนธีมหรือซ่อนตอนหยุดเพลงแล้วบันทึกลงบัญชีอัตโนมัติ
+  รูปแบบใน OBS ผูกกับ URL ที่คัดลอก ถ้าเปลี่ยนรูปแบบให้นำ URL ใหม่ไปวาง
+- ล็อกเอาต์จากหน้าตั้งค่าไม่ยกเลิกลิงก์ OBS ของบัญชีใด
+
+## ตรวจโค้ดโดยไม่ติดตั้งอะไร
+รันด้วย Node ที่ติดตั้งอยู่แล้ว:
+```
+node --test
+node --check lib/app.js
+node --check public/dashboard.js
+node --check public/widget.js
+node scripts/build.js
+```
+การ build สร้าง dist/ สำหรับ deploy เท่านั้น ไม่รันเซิร์ฟเวอร์
+
+## การเปลี่ยนจากเวอร์ชันบัญชีเดียว
+ไม่ต้องตั้ง SPOTIFY_OWNER_ID อีกต่อไป ลบตัวแปรนี้จาก Vercel ได้
+โครงสร้างนี้ใช้ Redis namespace v2 และ session cookie ใหม่
+หากเคยเชื่อมเวอร์ชันเก่า ให้เข้าสู่ระบบใหม่และเปลี่ยนลิงก์ OBS
+ข้อมูลบัญชีเดียวเดิมจะไม่ถูกนำไปผูกกับผู้ใช้คนแรกโดยอัตโนมัติ
+ข้อมูลเก่าใน Redis ยังอยู่จนกว่าจะลบด้วยตัวเอง; โค้ดใหม่ไม่อ่านข้อมูลนั้น
+โปรเจกต์นี้ยังไม่เคย deploy จึงยังไม่มีข้อมูลจริงที่ต้องย้าย
+
+## เริ่มใช้คนเดียวก่อน
+คุณเข้าสู่ระบบและใช้วิดเจ็ตได้เหมือนเดิมโดยไม่ต้องตั้ง allowlist ในโค้ด
+การรองรับหลายบัญชีไม่ได้ยกเลิกข้อจำกัด Spotify Development Mode
+เมื่อจะให้คนอื่นทดสอบ ต้องให้แอป Spotify อนุญาตบัญชีเหล่านั้นตามโหมดและข้อกำหนดของ Spotify
+หากจะเปิดสาธารณะ ต้องตรวจสิทธิ์แอปและโควตาให้รองรับก่อน
+
+## ตรวจหลัง deploy
+- เข้าเว็บและล็อกอินบัญชี Spotify แล้วเปิดเพลงใน Spotify
+- ดูเพลงจริงในพรีวิวและ OBS ตรวจปก ชื่อ ศิลปิน และเวลา
+- pause/resume, seek, เปลี่ยนเพลง และชื่อเพลงยาว/ภาษาไทย
+- โหมดซ่อนตอนหยุดเพลง กับโหมดแสดงสถานะ PAUSED
+- สร้างลิงก์ใหม่: ลิงก์เก่าต้องหยุดทำงาน
+- ล็อกอินสองบัญชีในคนละ browser profile: แต่ละคนต้องได้ลิงก์/เพลง/ธีมของตนเอง
+- เปลี่ยนลิงก์หรือตัดการเชื่อมต่อบัญชีหนึ่ง: อีกบัญชีต้องยังทำงาน
+- ออกจากหน้าตั้งค่า: OBS ต้องยังอ่านเพลงได้
+- ตัดการเชื่อมต่อ: OBS ต้องซ่อนวิดเจ็ต
+- เปิด production widget URL ใน browser ที่ไม่ได้ล็อกอิน Vercel เพื่อยืนยันว่า OBS เข้าถึงได้
+  หากมี Deployment Protection ต้องตั้ง production ให้ OBS เข้าถึงได้
+
+## เงื่อนไขบริการและแหล่งอ้างอิง
+- Spotify Development Mode ต้องให้เจ้าของแอปมี Premium:
+  https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide
+- Spotify refresh token มีอายุจำกัด ต้องเชื่อมใหม่เมื่อหมดอายุ:
+  https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens
+- Vercel Hobby ใช้ได้สำหรับ personal/non-commercial ตามเงื่อนไข:
+  https://vercel.com/docs/limits/fair-use-guidelines
+- โควตา Vercel/Upstash ขึ้นกับแผน ไม่รับประกันว่าใช้ฟรีได้ทุกปริมาณใช้งาน
+- Vercel Node runtime: https://vercel.com/docs/functions/runtimes/node-js
+- Upstash REST: https://upstash.com/docs/redis/features/restapi

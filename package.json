@@ -1,0 +1,14 @@
+{
+  "name": "miusic",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check lib/app.js && node --check public/dashboard.js && node --check public/widget.js",
+    "build": "node scripts/build.js"
+  }
+}

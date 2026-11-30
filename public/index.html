@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>miusic — Spotify for your stream</title>
+<link rel="stylesheet" href="/styles.css"><script src="/dashboard.js" defer></script>
+</head>
+<body class="dashboard">
+<header class="topbar"><a class="brand" href="/">miusic<span>♪</span></a><span class="top-note">YOUR MUSIC. ON STREAM.</span></header>
+<main class="layout">
+<section class="intro"><span class="eyebrow">SPOTIFY × OBS</span><h1>เพลงที่ใช่<br><span>ในสตรีมของคุณ.</span></h1>
+<p>เพลงของคุณกำลังเล่นอยู่ที่ไหน ก็แสดงบนสตรีมได้<br>เข้าสู่ระบบด้วย Spotify แล้วรับลิงก์ OBS ของคุณเอง</p></section>
+<section class="preview-panel" aria-label="ตัวอย่างวิดเจ็ต">
+<div class="panel-heading"><span>ตัวอย่างบนสตรีม</span><span id="preview-label" class="pill">เพลงตัวอย่าง</span></div>
+<div class="preview-stage"><iframe id="preview" title="ตัวอย่าง Spotify widget" src="/widget.html?demo=1" width="640" height="180"></iframe></div>
+<div class="preview-footer"><span>พื้นหลังโปร่งใส</span><span>640 × 180 px</span></div>
+</section>
+<div class="settings-grid">
+<section class="panel"><div class="section-heading"><span class="step">01</span><h2>เชื่อม Spotify</h2></div>
+<p id="connection">กำลังตรวจสอบการตั้งค่า…</p>
+<div id="setup" hidden><p>ตั้งค่าต่อใน Vercel ก่อนเชื่อมบัญชี:</p><ul id="missing"></ul><p class="muted">ดูขั้นตอนใน README ของโปรเจกต์</p></div>
+<div class="actions"><a id="connect" class="button primary" href="/api/login" hidden>เชื่อมบัญชี Spotify</a>
+<button id="disconnect" class="button secondary" hidden>ตัดการเชื่อมต่อ</button><button id="logout" class="text-button" hidden>ออกจากหน้าตั้งค่า</button></div>
+</section>
+<section class="panel"><div class="section-heading"><span class="step">02</span><h2>ปรับหน้าตาวิดเจ็ต</h2></div>
+<label for="theme">ธีม</label><select id="theme"><option value="dark">Midnight — สีเข้ม</option><option value="light">Daylight — สีอ่อน</option><option value="glass">Glass — โปร่งแสง</option></select>
+<label class="check"><input id="hide-paused" type="checkbox" checked> ซ่อนวิดเจ็ตเมื่อหยุดเพลง</label>
+<label class="check"><input id="demo" type="checkbox" checked> แสดงเพลงตัวอย่างในหน้าพรีวิว</label>
+</section>
+</div>
+<section class="panel export-panel"><div class="section-heading"><span class="step">03</span><h2>นำไปใช้ใน OBS</h2></div>
+<label for="widget-url">URL ส่วนตัวสำหรับ Browser Source</label>
+<div class="url-row"><input id="widget-url" readonly placeholder="เชื่อม Spotify เพื่อสร้าง URL"><button id="copy" class="button primary" disabled>คัดลอก URL</button></div>
+<p class="muted">OBS → Sources → + → Browser → วาง URL → Width 640 / Height 180</p>
+<p class="muted">เปิด “Shutdown source when not visible” เพื่อลดการเรียกข้อมูลเมื่อไม่ใช้</p>
+<div class="export-bottom"><span class="muted">เก็บลิงก์นี้เป็นส่วนตัว ผู้ที่มีลิงก์สามารถดูเพลงที่คุณเล่นได้</span><button id="rotate" class="text-button" hidden>สร้างลิงก์ใหม่</button></div>
+</section>
+<p id="message" class="message" role="status" aria-live="polite"></p>
+<footer>Built for your next stream. <span>miusic / now playing</span></footer>
+</main></body></html>
