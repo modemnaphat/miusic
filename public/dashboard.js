@@ -14,7 +14,7 @@ function widgetUrl(demo = false) {
 function render() {
   const demo = $('demo').checked || !widgetKey;
   $('preview').src = widgetUrl(demo);
-  $('preview-label').textContent = demo ? 'เพลงตัวอย่าง' : 'เพลงจาก Spotify · อัปเดตประมาณทุก 5 วินาที';
+  $('preview-label').textContent = demo ? 'เพลงตัวอย่าง' : 'เพลงจาก Spotify · อัปเดตประมาณทุก 2 วินาที';
   $('widget-url').value = widgetKey ? widgetUrl() : '';
   $('copy').disabled = !widgetKey;
 }

@@ -249,11 +249,11 @@ test('expired sessions cannot read private status or mutate records', async () =
   } })).status, 401);
 });
 
-test('track switch is visible at five seconds instead of waiting for the old cache', async () => {
+test('track switch is visible at two seconds instead of waiting for the old cache', async () => {
   const f = fixture(); f.seed();
   const first = await (await f.playing()).json();
   f.state.trackId = 'next-song';
-  f.advance(5000);
+  f.advance(2000);
   const next = await (await f.playing()).json();
   assert.notEqual(first.track.id, next.track.id);
   assert.equal(next.track.id, 'next-song');
@@ -261,9 +261,9 @@ test('track switch is visible at five seconds instead of waiting for the old cac
 test('staggered OBS poll uses cache age to catch the next refresh', async () => {
   const f = fixture(); f.seed();
   await f.playing();
-  f.advance(4000);
+  f.advance(1000);
   const cached = await (await f.playing()).json();
-  assert.equal(cached.ageMs, 4000);
+  assert.equal(cached.ageMs, 1000);
   assert.equal(cached.nextPollMs, 1000);
   assert.equal(f.calls.filter(url => url.includes('/currently-playing')).length, 1);
 });

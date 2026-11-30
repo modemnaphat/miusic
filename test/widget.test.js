@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const source = readFileSync(new URL('../public/widget.js', import.meta.url), 'utf8');
 const song = (title = 'Song A', extra = {}) => ({ playing: true, progress: 10000, duration: 180000,
-  ageMs: 0, nextPollMs: 5000, track: { title, artist: 'Artist', image: '', url: '' }, ...extra });
+  ageMs: 0, nextPollMs: 2000, track: { title, artist: 'Artist', image: '', url: '' }, ...extra });
 async function widget(initial, hidePaused = false) {
   let clock = 0, counter = 0;
   const timers = new Map(), elements = new Map(), replies = [initial];
@@ -27,6 +27,7 @@ async function widget(initial, hidePaused = false) {
     fetch: async () => {
       const reply = replies.shift();
       if (reply instanceof Error) throw reply;
+      if (typeof reply === 'function') return reply();
       if (!reply) throw Error('No mocked reply');
       return Response.json(reply.data || {}, { status: reply.status || 200, headers: reply.headers || {} });
     }
@@ -51,9 +52,9 @@ async function widget(initial, hidePaused = false) {
     }
   };
 }
-test('normal playback polls within five seconds', async () => {
+test('normal playback polls within two seconds', async () => {
   const w = await widget({ data: song() });
-  assert.equal(w.delay(), 5000);
+  assert.equal(w.delay(), 2000);
 });
 test('transient lock contention keeps the card and honors three-second retry', async () => {
   const w = await widget({ data: song() });
@@ -103,7 +104,7 @@ test('explicit pause obeys hidePaused; disabling it shows the paused song', asyn
   assert.equal(visible.get('title').textContent, 'Song A');
 });
 test('cached response schedules next fetch at cache expiry', async () => {
-  const w = await widget({ data: song('Song A', { nextPollMs: 750, ageMs: 4250 }) });
+  const w = await widget({ data: song('Song A', { nextPollMs: 750, ageMs: 1250 }) });
   assert.equal(w.delay(), 750);
 });
 test('network failures retain the card briefly and recover without a long initial backoff', async () => {
@@ -165,4 +166,17 @@ test('credential revocation clears stale timer so placeholder cannot reappear', 
   await w.poll({ status: 401 });
   await w.advance(15000);
   assert.equal(w.visible(), false);
+});
+
+test('slow responses never start overlapping polls', async () => {
+  let resolve;
+  const pending = new Promise(done => { resolve = done; });
+  const w = await widget(() => pending);
+  assert.equal(w.delay(), undefined);
+  await w.advance(10000);
+  assert.equal(w.delay(), undefined);
+  resolve(Response.json(song()));
+  await new Promise(done => setImmediate(done));
+  assert.equal(w.delay(), 2000);
+  assert.equal(w.visible(), true);
 });

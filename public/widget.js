@@ -5,7 +5,7 @@ const hidePaused = params.get('hidePaused') !== '0';
 const $ = id => document.getElementById(id);
 const theme = params.get('theme');
 if (['light', 'glass'].includes(theme)) document.body.classList.add(theme);
-const POLL_MS = 5000;
+const POLL_MS = 2000;
 const STALE_MS = 15000;
 let current = null, receivedAt = 0, staleTimer;
 const time = ms => { const seconds = Math.max(0, Math.floor(ms / 1000)); return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'); };
