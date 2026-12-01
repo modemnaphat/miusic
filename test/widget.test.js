@@ -189,3 +189,19 @@ test('changing only the widget key restarts the document instead of polling with
   w.changeHash('#key=replacement');
   assert.equal(w.reloads(), 1);
 });
+
+test('record spins only during playback and stops for pause, idle and revoked access', async () => {
+  const w = await widget({ data: song() });
+  const spinning = () => w.get('card').classList.contains('is-playing');
+  assert.equal(spinning(), true);
+  await w.poll({ data: song('Song A', { playing: false }) });
+  assert.equal(spinning(), false);
+  await w.poll({ data: song() });
+  assert.equal(spinning(), true);
+  await w.advance(15000);
+  assert.equal(spinning(), false);
+  await w.poll({ data: song() });
+  assert.equal(spinning(), true);
+  await w.poll({ status: 401 });
+  assert.equal(spinning(), false);
+});

@@ -37,3 +37,7 @@ body.vinyl-mode .track{background:#25352fe6;box-shadow:0 0 0 1px #ffffff60}
 
 /* Render text, vectors and artwork at twice the output resolution. */
 body.render-2x{zoom:2;width:50vw;height:50vh}
+
+/* Pause the existing animation so resuming preserves the record angle. */
+body.vinyl-mode .art{animation-play-state:paused}
+body.vinyl-mode .card.is-playing .art{animation-play-state:running}
