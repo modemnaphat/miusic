@@ -31,13 +31,18 @@ function placeholder() {
   $('card').classList.remove('hidden');
   measure();
 }
+let measuredTitle = '', measuredWidth = -1;
 function measure() {
   const span = $('title'), box = span.parentElement;
+  // Polling the same song must not restart its scrolling animation.
+  if (measuredTitle === span.textContent && measuredWidth === box.clientWidth) return;
+  measuredTitle = span.textContent;
+  measuredWidth = box.clientWidth;
   box.classList.remove('long');
   const overflow = span.scrollWidth - box.clientWidth;
   if (overflow > 0) {
-    box.style.setProperty('--scroll-distance', '-' + (overflow + 36) + 'px');
-    box.style.setProperty('--scroll-time', Math.max(12, overflow / 20) + 's');
+    box.style.setProperty('--scroll-distance', '-' + overflow + 'px');
+    box.style.setProperty('--scroll-time', Math.max(10, overflow / 25 + 4) + 's');
     box.classList.add('long');
   }
 }
