@@ -4,7 +4,7 @@ const key = new URLSearchParams(location.hash.slice(1)).get('key');
 const hidePaused = params.get('hidePaused') !== '0';
 const $ = id => document.getElementById(id);
 const theme = params.get('theme');
-if (['light', 'glass'].includes(theme)) document.body.classList.add(theme);
+if (['light', 'glass', 'vinyl'].includes(theme)) document.body.classList.add(theme === 'vinyl' ? 'vinyl-mode' : theme);
 const POLL_MS = 2000;
 const STALE_MS = 15000;
 let current = null, receivedAt = 0, staleTimer;
