@@ -1,6 +1,12 @@
 const params = new URLSearchParams(location.search);
 const demo = params.get('demo') === '1';
 const key = new URLSearchParams(location.hash.slice(1)).get('key');
+// A rotated URL changes only the fragment, so the browser keeps this document.
+// Reload on key changes to discard old requests/timers and read the new credential.
+window.addEventListener('hashchange', () => {
+  const nextKey = new URLSearchParams(location.hash.slice(1)).get('key');
+  if (nextKey !== key) location.reload();
+});
 const hidePaused = params.get('hidePaused') !== '0';
 const $ = id => document.getElementById(id);
 const theme = params.get('theme');

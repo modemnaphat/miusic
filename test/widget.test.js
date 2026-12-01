@@ -8,7 +8,8 @@ const song = (title = 'Song A', extra = {}) => ({ playing: true, progress: 10000
   ageMs: 0, nextPollMs: 2000, track: { title, artist: 'Artist', image: '', url: '' }, ...extra });
 async function widget(initial, hidePaused = false) {
   let clock = 0, counter = 0;
-  const timers = new Map(), elements = new Map(), replies = [initial];
+  const timers = new Map(), elements = new Map(), replies = [initial], listeners = new Map();
+  let reloads = 0;
   const element = () => {
     const classes = new Set();
     return { hidden: false, textContent: '', clientWidth: 400, scrollWidth: 100, style: { setProperty() {} },
@@ -19,9 +20,9 @@ async function widget(initial, hidePaused = false) {
   get('card').classList.add('hidden');
   const context = vm.createContext({
     URLSearchParams, AbortSignal, console,
-    location: { search: '?hidePaused=' + Number(hidePaused), hash: '#key=test-only' },
+    location: { search: '?hidePaused=' + Number(hidePaused), hash: '#key=test-only', reload() { reloads++; } },
     performance: { now: () => clock },
-    document: { getElementById: get, body: element() }, window: { addEventListener() {} },
+    document: { getElementById: get, body: element() }, window: { addEventListener(name, fn) { listeners.set(name, fn); } },
     setTimeout(fn, ms) { const id = ++counter; timers.set(id, { fn, ms, due: clock + ms }); return id; },
     clearTimeout(id) { timers.delete(id); }, setInterval() {},
     fetch: async () => {
@@ -37,7 +38,7 @@ async function widget(initial, hidePaused = false) {
   await flush();
   const pendingPoll = () => [...timers.entries()].find(([, t]) => t.fn.name === 'poll');
   return {
-    get, context, visible: () => !get('card').classList.contains('hidden'),
+    get, context, changeHash(hash) { context.location.hash = hash; listeners.get('hashchange')?.(); }, reloads: () => reloads, visible: () => !get('card').classList.contains('hidden'),
     delay: () => pendingPoll()?.[1].ms,
     async poll(reply) {
       const [id, timer] = pendingPoll(); timers.delete(id); clock = timer.due;
@@ -179,4 +180,12 @@ test('slow responses never start overlapping polls', async () => {
   await new Promise(done => setImmediate(done));
   assert.equal(w.delay(), 2000);
   assert.equal(w.visible(), true);
+});
+
+test('changing only the widget key restarts the document instead of polling with the revoked key', async () => {
+  const w = await widget({ data: song() });
+  w.changeHash('#key=test-only');
+  assert.equal(w.reloads(), 0);
+  w.changeHash('#key=replacement');
+  assert.equal(w.reloads(), 1);
 });
