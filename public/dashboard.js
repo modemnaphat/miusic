@@ -3,9 +3,10 @@ let widgetKey = null;
 let authenticated = false;
 let saveQueue = Promise.resolve();
 function message(text, error = false) { $('message').textContent = text; $('message').classList.toggle('error', error); }
-function widgetUrl(demo = false) {
+function widgetUrl(demo = false, highResolution = false) {
   const url = new URL('/widget.html', location.origin);
   url.searchParams.set('theme', $('theme').value);
+  if (highResolution) url.searchParams.set('scale', '2');
   url.searchParams.set('hidePaused', $('hide-paused').checked ? '1' : '0');
   if (demo) url.searchParams.set('demo', '1');
   else if (widgetKey) url.hash = new URLSearchParams({ key: widgetKey }).toString();
@@ -15,7 +16,7 @@ function render() {
   const demo = $('demo').checked || !widgetKey;
   $('preview').src = widgetUrl(demo);
   $('preview-label').textContent = demo ? 'เพลงตัวอย่าง' : 'เพลงจาก Spotify · อัปเดตประมาณทุก 2 วินาที';
-  $('widget-url').value = widgetKey ? widgetUrl() : '';
+  $('widget-url').value = widgetKey ? widgetUrl(false, true) : '';
   $('copy').disabled = !widgetKey;
 }
 async function api(action, method = 'GET', body) {
@@ -61,7 +62,7 @@ $('demo').addEventListener('change', render);
   });
 }));
 $('copy').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(widgetUrl()); message('คัดลอกแล้ว นำไปวางใน Browser Source ของ OBS ได้เลย'); }
+  try { await navigator.clipboard.writeText(widgetUrl(false, true)); message('คัดลอกแล้ว นำไปวางใน Browser Source ของ OBS ได้เลย'); }
   catch { $('widget-url').select(); message('คัดลอกอัตโนมัติไม่ได้ กด Ctrl+C จากช่อง URL ได้เลย'); }
 });
 async function action(name, notice) {

@@ -1,5 +1,6 @@
 const params = new URLSearchParams(location.search);
 const demo = params.get('demo') === '1';
+if (params.get('scale') === '2') document.body.classList.add('render-2x');
 const key = new URLSearchParams(location.hash.slice(1)).get('key');
 // A rotated URL changes only the fragment, so the browser keeps this document.
 // Reload on key changes to discard old requests/timers and read the new credential.
@@ -37,18 +38,27 @@ function placeholder() {
   $('card').classList.remove('hidden');
   measure();
 }
-let measuredTitle = '', measuredWidth = -1;
+let measuredTitle = '', measuredWidth = -1, titleAnimation;
 function measure() {
   const span = $('title'), box = span.parentElement;
   // Polling the same song must not restart its scrolling animation.
   if (measuredTitle === span.textContent && measuredWidth === box.clientWidth) return;
   measuredTitle = span.textContent;
   measuredWidth = box.clientWidth;
+  titleAnimation?.cancel();
   box.classList.remove('long');
   const overflow = span.scrollWidth - box.clientWidth;
   if (overflow > 0) {
     box.style.setProperty('--scroll-distance', '-' + overflow + 'px');
-    box.style.setProperty('--scroll-time', Math.max(10, overflow / 25 + 4) + 's');
+    const baseMs = Math.max(10, overflow / 25 + 4) * 1000;
+    const duration = baseMs + 250;
+    // Keep the original start hold and travel time; add 250 ms only at the end.
+    titleAnimation = span.animate([
+      { transform: 'translateX(0)', offset: 0 },
+      { transform: 'translateX(0)', offset: baseMs * .15 / duration },
+      { transform: 'translateX(-' + overflow + 'px)', offset: baseMs * .75 / duration },
+      { transform: 'translateX(-' + overflow + 'px)', offset: 1 }
+    ], { duration, iterations: Infinity, easing: 'linear' });
     box.classList.add('long');
   }
 }

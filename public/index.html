@@ -13,8 +13,8 @@
 <p id="message" class="message" role="status" aria-live="polite"></p>
 <section class="preview-panel" aria-label="ตัวอย่างวิดเจ็ต">
 <div class="panel-heading"><span>ตัวอย่างบนสตรีม</span><span id="preview-label" class="pill">เพลงตัวอย่าง</span></div>
-<div class="preview-stage"><iframe id="preview" title="ตัวอย่าง Spotify widget" src="/widget.html?demo=1" width="640" height="180"></iframe></div>
-<div class="preview-footer"><span>พื้นหลังโปร่งใส</span><span>640 × 180 px</span></div>
+<div class="preview-stage"><iframe id="preview" title="ตัวอย่าง Spotify widget" src="/widget.html?demo=1" width="520" height="180"></iframe></div>
+<div class="preview-footer"><span>พื้นหลังโปร่งใส</span><span>520 × 180 px</span></div>
 </section>
 <div class="settings-grid">
 <section class="panel"><div class="section-heading"><span class="step">01</span><h2>เชื่อม Spotify</h2></div>
@@ -32,7 +32,8 @@
 <section class="panel export-panel"><div class="section-heading"><span class="step">03</span><h2>นำไปใช้ใน OBS</h2></div>
 <label for="widget-url">URL ส่วนตัวสำหรับ Browser Source</label>
 <div class="url-row"><input id="widget-url" readonly placeholder="เชื่อม Spotify เพื่อสร้าง URL"><button id="copy" class="button primary" disabled>คัดลอก URL</button></div>
-<p class="muted">OBS → Sources → + → Browser → วาง URL → Width 640 / Height 180</p>
+<p class="muted">OBS → Sources → + → Browser → วาง URL → Width 1040 / Height 360</p>
+<p class="muted">ลิงก์นี้เรนเดอร์ความละเอียด 2 เท่า: ใน OBS ใช้ Transform → Edit Transform ตั้ง Size เป็น 520 × 180 เพื่อให้แสดงขนาดเดิมอย่างคมชัด อย่าลด Width / Height ของ Browser Source</p>
 <p class="muted">เปิด “Shutdown source when not visible” เพื่อลดการเรียกข้อมูลเมื่อไม่ใช้</p>
 <div class="export-bottom"><span class="muted">เก็บลิงก์นี้เป็นส่วนตัว ผู้ที่มีลิงก์สามารถดูเพลงที่คุณเล่นได้</span><button id="rotate" class="text-button" hidden>สร้างลิงก์ใหม่</button></div>
 </section>
