@@ -41,3 +41,7 @@ body.render-2x{zoom:2;width:50vw;height:50vh}
 /* Pause the existing animation so resuming preserves the record angle. */
 body.vinyl-mode .art{animation-play-state:paused}
 body.vinyl-mode .card.is-playing .art{animation-play-state:running}
+
+/* Framed vinyl keeps the same player and animation behavior. */
+body.vinyl-mode.vinyl-card .card{background:#151b18;border-color:#ffffff1c;box-shadow:0 6px 16px #0002}
+body.vinyl-mode.vinyl-card .details{text-shadow:none}
