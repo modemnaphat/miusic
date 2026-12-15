@@ -17,9 +17,8 @@ HTML/CSS/JavaScript + Vercel Node.js Function ใช้ built-in APIs ไม่�
 3. Framework Preset: Other, Root Directory: โฟลเดอร์หลัก
    vercel.json กำหนด Build Command เป็น node scripts/build.js และ Output Directory เป็น dist ไว้แล้ว
 4. Deploy ครั้งแรกเพื่อรับ production URL หน้าเว็บจะแสดงว่าขาดค่าตั้งค่าใดบ้าง
-5. สร้าง Upstash Redis ผ่าน Vercel Marketplace แล้วเชื่อมกับโปรเจกต์
-   ใช้ REST URL/token (ไม่ใช่ redis:// URL) เลือกแผนและตรวจโควตาของผู้ให้บริการก่อนยืนยัน
-   Redis ใช้เก็บ token ข้ามการทำงานของ serverless functions; ไม่สามารถใช้หน่วยความจำอย่างเดียว
+5. สร้าง Supabase project แล้วเปิด SQL Editor วางเนื้อหาใน `supabase/schema.sql` และกด Run
+   จากนั้นคัดลอก Project URL และ Secret API key จาก Project Settings > API Keys
 6. ตั้ง Environment Variables เฉพาะ Production ตามตาราง แล้ว Redeploy
 7. ใน Spotify app ตั้ง Redirect URI ให้ตรงกับ APP_URL ตามด้วย /api/callback ทุกตัวอักษร
    ตัวอย่าง https://miusic-example.vercel.app/api/callback
@@ -36,14 +35,15 @@ HTML/CSS/JavaScript + Vercel Node.js Function ใช้ built-in APIs ไม่�
 | APP_URL | Production origin เช่น https://miusic-example.vercel.app ไม่มี path |
 | SPOTIFY_CLIENT_ID | Client ID จาก Spotify app |
 | APP_SECRET | สุ่ม 32 bytes เป็น hex 64 ตัว ใช้เข้ารหัส token และ cookie |
-| UPSTASH_REDIS_REST_URL | HTTPS REST URL ของฐานข้อมูล |
-| UPSTASH_REDIS_REST_TOKEN | REST token สำหรับอ่านและเขียน |
+| SUPABASE_URL | Project URL เช่น https://xxxx.supabase.co |
+| SUPABASE_SECRET_KEY | Secret API key (`sb_secret_...`) ใช้ฝั่ง server เท่านั้น |
 
-หาก integration ให้ KV_REST_API_URL/KV_REST_API_TOKEN ให้คัดลอกค่าลงชื่อ UPSTASH_... ข้างต้น
+โค้ดเรียก Supabase RPC เพื่อรวมคำสั่งอ่าน record และขอล็อกไว้ใน request เดียว
+ห้ามนำ `SUPABASE_SECRET_KEY` ไปไว้ในไฟล์ public หรือส่งให้ OBS
 ใช้ PKCE จึงไม่ต้องใช้ Spotify Client Secret
 สร้าง APP_SECRET บนเครื่องด้วย Node ที่มีอยู่ได้ (เมื่อถึงขั้นตั้งค่า):
 `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`
-อย่าเปลี่ยน APP_SECRET ระหว่างใช้งาน หากเปลี่ยนต้องล้างข้อมูล miusic ของแอปนี้ใน Redis และเชื่อม Spotify ใหม่
+อย่าเปลี่ยน APP_SECRET ระหว่างใช้งาน หากเปลี่ยนต้องล้างข้อมูล miusic ของแอปนี้ใน Supabase และเชื่อม Spotify ใหม่
 อย่าใช้ฐานข้อมูลและ APP_URL ของ production สำหรับ preview deployment
 
 ## วิธีทำงาน
@@ -55,7 +55,7 @@ HTML/CSS/JavaScript + Vercel Node.js Function ใช้ built-in APIs ไม่�
 - การอ่านถี่ขึ้นเพิ่มจำนวนคำขอและการใช้โควตาประมาณ 2.5 เท่าเมื่อเทียบกับรอบ 5 วินาที (7.5 เท่าเทียบกับรอบเริ่มต้น 15 วินาที)
 - ปิดหน้าพรีวิวเมื่อไม่ใช้ และเปิด Shutdown source when not visible ใน OBS เพื่อลดโควตา
 - เวลาเพลงขยับฝั่งเบราว์เซอร์ทุก 500 ms แคชฝั่ง server ลดคำขอซ้ำ
-- token อยู่ใน Redis แบบ AES-256-GCM ไม่ส่ง Spotify token ให้ browser
+- token อยู่ใน Supabase แบบ AES-256-GCM ไม่ส่ง Spotify token ให้ browser
 - สิทธิ์อ่านวิดเจ็ตอยู่ในส่วน # ของ URL แล้วส่งเป็น Authorization header ไม่อยู่ใน query log
 - ผู้ถือ URL ยังอ่านเพลงได้ จึงควรเก็บเป็นส่วนตัว สร้างลิงก์ใหม่เพื่อยกเลิกลิงก์เก่าได้
 - ออกจากหน้าตั้งค่าไม่หยุด OBS; ตัดการเชื่อมต่อลบ token ที่แอปเก็บและยกเลิกลิงก์
@@ -82,11 +82,11 @@ node scripts/build.js
 
 ## การเปลี่ยนจากเวอร์ชันบัญชีเดียว
 ไม่ต้องตั้ง SPOTIFY_OWNER_ID อีกต่อไป ลบตัวแปรนี้จาก Vercel ได้
-โครงสร้างนี้ใช้ Redis namespace v2 และ session cookie ใหม่
+โครงสร้างนี้ใช้ storage namespace v2 และ session cookie ใหม่
 หากเคยเชื่อมเวอร์ชันเก่า ให้เข้าสู่ระบบใหม่และเปลี่ยนลิงก์ OBS
 ข้อมูลบัญชีเดียวเดิมจะไม่ถูกนำไปผูกกับผู้ใช้คนแรกโดยอัตโนมัติ
-ข้อมูลเก่าใน Redis ยังอยู่จนกว่าจะลบด้วยตัวเอง; โค้ดใหม่ไม่อ่านข้อมูลนั้น
-โปรเจกต์นี้ยังไม่เคย deploy จึงยังไม่มีข้อมูลจริงที่ต้องย้าย
+ข้อมูลเดิมใน Upstash จะไม่ถูกย้ายอัตโนมัติ และโควตาที่เต็มทำให้อ่านข้อมูลเดิมไม่ได้
+หลังตั้ง Supabase และ deploy ให้เชื่อม Spotify ใหม่ แล้วคัดลอก OBS URL ใหม่; ลิงก์เดิมจะใช้ไม่ได้
 
 ## เริ่มใช้คนเดียวก่อน
 คุณเข้าสู่ระบบและใช้วิดเจ็ตได้เหมือนเดิมโดยไม่ต้องตั้ง allowlist ในโค้ด
@@ -114,9 +114,9 @@ node scripts/build.js
   https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens
 - Vercel Hobby ใช้ได้สำหรับ personal/non-commercial ตามเงื่อนไข:
   https://vercel.com/docs/limits/fair-use-guidelines
-- โควตา Vercel/Upstash ขึ้นกับแผน ไม่รับประกันว่าใช้ฟรีได้ทุกปริมาณใช้งาน
+- Supabase Free ระบุ API requests แบบไม่จำกัด แต่ยังมีเพดานขนาดฐานข้อมูลและ egress ตามแผน
 - Vercel Node runtime: https://vercel.com/docs/functions/runtimes/node-js
-- Upstash REST: https://upstash.com/docs/redis/features/restapi
+- Supabase pricing: https://supabase.com/pricing
 
 ## Placeholder เมื่อไม่ได้เล่นเพลง
 - ปิดตัวเลือก “ซ่อนวิดเจ็ตเมื่อหยุดเพลง” เพื่อแสดงปกแผ่นเสียง placeholder พร้อม Not playing / Play something on Spotify และเวลา 0:00
@@ -150,7 +150,7 @@ node scripts/build.js
 ## รอบดึงข้อมูล 2 วินาที
 ปรับทั้ง polling และแคชเพลงเป็น 2 วินาที ใช้แคชร่วมระหว่าง OBS/พรีวิวของบัญชีเดียวกัน และไม่เริ่มคำขอใหม่ก่อนรอบเดิมจบ
 ยังเคารพ Retry-After และ backoff เมื่อบริการมีปัญหา เวลาแสดงจริงรวมความหน่วงของเครือข่ายและ Spotify ไม่ได้รับประกันว่าจะไม่เกิน 2 วินาที
-การเรียกถี่ขึ้นใช้โควตามากขึ้น ต้องติดตาม usage ของ Vercel/Redis/Spotify เมื่อใช้งานจริง
+ติดตาม usage ของ Vercel/Supabase/Spotify เมื่อใช้งานจริง
 
 ## TODO
 - [ ] พิจารณาการเปิดให้บุคคลทั่วไปใช้งาน: ตรวจสิทธิ์ Spotify Extended Quota และทางเลือกสำหรับการใช้งานส่วนตัวแยกโปรเจกต์ (พักไว้ตามคำขอ ยังไม่ดำเนินการ)
