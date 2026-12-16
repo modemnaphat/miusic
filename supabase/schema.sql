@@ -4,6 +4,8 @@ create table if not exists public.miusic_kv (
   value text not null,
   expires_at timestamptz
 );
+create index if not exists miusic_kv_expires_at_idx
+  on public.miusic_kv (expires_at) where expires_at is not null;
 
 alter table public.miusic_kv enable row level security;
 revoke all on table public.miusic_kv from anon, authenticated, service_role;
@@ -27,6 +29,15 @@ declare
   v_acquired boolean := false;
   v_count integer := 0;
 begin
+  -- Expired OAuth states/locks are removed gradually during normal requests.
+  delete from public.miusic_kv as expired
+  where expired.key in (
+    select key from public.miusic_kv
+    where expires_at is not null and expires_at <= pg_catalog.now()
+    order by expires_at
+    limit 100
+  );
+
   if p_key is null or length(p_key) > 512 then
     raise exception 'invalid key';
   end if;
