@@ -29,14 +29,16 @@ declare
   v_acquired boolean := false;
   v_count integer := 0;
 begin
-  -- Expired OAuth states/locks are removed gradually during normal requests.
-  delete from public.miusic_kv as expired
-  where expired.key in (
-    select key from public.miusic_kv
-    where expires_at is not null and expires_at <= pg_catalog.now()
-    order by expires_at
-    limit 100
-  );
+  -- Clean expired OAuth states only during OAuth requests, not playback polling.
+  if p_command = 'GETDEL' or (p_command = 'SET' and p_key like '%:oauth:%') then
+    delete from public.miusic_kv as expired
+    where expired.key in (
+      select key from public.miusic_kv
+      where expires_at is not null and expires_at <= pg_catalog.now()
+      order by expires_at
+      limit 100
+    );
+  end if;
 
   if p_key is null or length(p_key) > 512 then
     raise exception 'invalid key';
