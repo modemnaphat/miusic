@@ -1,9 +1,13 @@
--- miusic's server-side key/value store. Apply once in Supabase SQL Editor.
+-- miusic's server-side key/value store. Safe to apply again in Supabase SQL Editor.
 create table if not exists public.miusic_kv (
   key text primary key,
   value text not null,
-  expires_at timestamptz
+  expires_at timestamptz,
+  cache_fetched_at bigint,
+  cache_has_track boolean not null default false
 );
+alter table public.miusic_kv add column if not exists cache_fetched_at bigint;
+alter table public.miusic_kv add column if not exists cache_has_track boolean not null default false;
 create index if not exists miusic_kv_expires_at_idx
   on public.miusic_kv (expires_at) where expires_at is not null;
 
@@ -101,3 +105,79 @@ $$;
 
 revoke all on function public.miusic_kv_command(text, text, text, integer, boolean, text, text) from public, anon, authenticated;
 grant execute on function public.miusic_kv_command(text, text, text, integer, boolean, text, text) to service_role;
+
+create or replace function public.miusic_save_account(
+  p_key text,
+  p_value text,
+  p_cache_fetched_at bigint,
+  p_cache_has_track boolean
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_key is null or length(p_key) > 512 or p_value is null then
+    raise exception 'invalid account record';
+  end if;
+  insert into public.miusic_kv (key, value, expires_at, cache_fetched_at, cache_has_track)
+  values (p_key, p_value, null, p_cache_fetched_at, coalesce(p_cache_has_track, false))
+  on conflict (key) do update set
+    value = excluded.value,
+    expires_at = null,
+    cache_fetched_at = excluded.cache_fetched_at,
+    cache_has_track = excluded.cache_has_track;
+  return pg_catalog.jsonb_build_object('ok', true);
+end;
+$$;
+
+create or replace function public.miusic_playback_gate(
+  p_account_key text,
+  p_lock_key text,
+  p_lock_value text,
+  p_ttl_seconds integer
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_record text;
+  v_fetched_at bigint;
+  v_has_track boolean;
+  v_fresh boolean := false;
+  v_acquired boolean := false;
+begin
+  if p_account_key is null or p_lock_key is null or p_lock_value is null
+      or p_ttl_seconds is null or p_ttl_seconds < 1 or p_ttl_seconds > 120 then
+    raise exception 'invalid playback lock parameters';
+  end if;
+
+  select value, cache_fetched_at, cache_has_track
+    into v_record, v_fetched_at, v_has_track
+    from public.miusic_kv
+    where key = p_account_key and (expires_at is null or expires_at > pg_catalog.now());
+
+  v_fresh := v_fetched_at is not null and v_fetched_at >
+    (extract(epoch from pg_catalog.clock_timestamp()) * 1000)::bigint - case when v_has_track then 2000 else 1000 end;
+
+  if not v_fresh then
+    insert into public.miusic_kv as stored (key, value, expires_at)
+    values (p_lock_key, p_lock_value,
+      pg_catalog.now() + pg_catalog.make_interval(secs => p_ttl_seconds))
+    on conflict (key) do update set value = excluded.value, expires_at = excluded.expires_at
+    where stored.expires_at is not null and stored.expires_at <= pg_catalog.now()
+    returning true into v_acquired;
+    v_acquired := coalesce(v_acquired, false);
+  end if;
+
+  return pg_catalog.jsonb_build_object('result', v_record, 'fresh', v_fresh, 'acquired', v_acquired);
+end;
+$$;
+
+revoke all on function public.miusic_save_account(text, text, bigint, boolean) from public, anon, authenticated;
+grant execute on function public.miusic_save_account(text, text, bigint, boolean) to service_role;
+revoke all on function public.miusic_playback_gate(text, text, text, integer) from public, anon, authenticated;
+grant execute on function public.miusic_playback_gate(text, text, text, integer) to service_role;

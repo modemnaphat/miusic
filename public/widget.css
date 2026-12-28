@@ -43,5 +43,5 @@ body.vinyl-mode .art{animation-play-state:paused}
 body.vinyl-mode .card.is-playing .art{animation-play-state:running}
 
 /* Framed vinyl keeps the same player and animation behavior. */
-body.vinyl-mode.vinyl-card .card{background:#151b18;border-color:#ffffff1c;box-shadow:0 6px 16px #0002}
+body.vinyl-mode.vinyl-card .card{background:var(--album-bg,#151b18);border-color:var(--album-border,#ffffff1c);box-shadow:0 6px 16px #0002;transition:background-color .7s ease,border-color .7s ease,opacity .35s ease}
 body.vinyl-mode.vinyl-card .details{text-shadow:none}

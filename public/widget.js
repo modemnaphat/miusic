@@ -13,6 +13,60 @@ const $ = id => document.getElementById(id);
 const theme = params.get('theme');
 if (['vinyl', 'vinyl-card'].includes(theme)) document.body.classList.add('vinyl-mode');
 if (['light', 'glass', 'vinyl-card'].includes(theme)) document.body.classList.add(theme);
+let sampledCover = '';
+function resetCoverPalette() {
+  sampledCover = '';
+  $('card').style.removeProperty('--album-bg');
+  $('card').style.removeProperty('--album-border');
+}
+function sampleCoverPalette(url) {
+  if (theme !== 'vinyl-card' || !url || sampledCover === url) return;
+  sampledCover = url;
+  $('card').style.removeProperty('--album-bg');
+  $('card').style.removeProperty('--album-border');
+  const image = new Image();
+  image.crossOrigin = 'anonymous';
+  image.onload = () => {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 32;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(image, 0, 0, 32, 32);
+      const pixels = context.getImageData(0, 0, 32, 32).data;
+      const overall = new Map(), vivid = new Map();
+      for (let i = 0; i < pixels.length; i += 16) {
+        const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2], alpha = pixels[i + 3];
+        if (alpha < 200) continue;
+        const high = Math.max(r, g, b), low = Math.min(r, g, b);
+        const saturation = high ? (high - low) / high : 0;
+        const key = [r >> 4, g >> 4, b >> 4].join(',');
+        for (const map of saturation > 0.28 && high > 35 && high < 250 ? [overall, vivid] : [overall]) {
+          const bucket = map.get(key) || { count: 0, r: 0, g: 0, b: 0 };
+          bucket.count++; bucket.r += r; bucket.g += g; bucket.b += b;
+          map.set(key, bucket);
+        }
+      }
+      const colors = vivid.size ? vivid : overall;
+      let dominant = null;
+      for (const bucket of colors.values()) if (!dominant || bucket.count > dominant.count) dominant = bucket;
+      if (!dominant) return;
+      let r = dominant.r / dominant.count, g = dominant.g / dominant.count, b = dominant.b / dominant.count;
+      const top = Math.max(r, g, b), bottom = Math.min(r, g, b);
+      if (top - bottom < 24) {
+        const gray = Math.max(20, Math.min(40, Math.round((r * 0.2126 + g * 0.7152 + b * 0.0722) * 0.22)));
+        r = g = b = gray;
+      } else {
+        r *= 0.3; g *= 0.3; b *= 0.3;
+      }
+      $('card').style.setProperty('--album-bg', `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})`);
+      $('card').style.setProperty('--album-border', `rgba(${Math.round(Math.min(255, r * 2.2))} ${Math.round(Math.min(255, g * 2.2))} ${Math.round(Math.min(255, b * 2.2))} / .5)`);
+    } catch {
+      $('card').style.removeProperty('--album-bg');
+      $('card').style.removeProperty('--album-border');
+    }
+  };
+  image.src = url;
+}
 const POLL_MS = 2000;
 const STALE_MS = 15000;
 let current = null, receivedAt = 0, staleTimer;
@@ -30,6 +84,7 @@ function placeholder() {
   current = null;
   $('cover').hidden = true;
   $('cover').removeAttribute('src');
+  resetCoverPalette();
   $('fallback').hidden = false;
   $('title').textContent = 'Not playing';
   $('artist').textContent = 'Play something on Spotify';
@@ -96,6 +151,7 @@ function render(data) {
 $('cover').addEventListener('load', () => {
   if (!current?.track?.image || $('cover').getAttribute('src') !== current.track.image) return;
   $('cover').hidden = false; $('fallback').hidden = true;
+  sampleCoverPalette(current.track.image);
 });
 $('cover').addEventListener('error', () => { $('cover').hidden = true; $('fallback').hidden = false; });
 window.addEventListener('resize', measure);
@@ -129,7 +185,8 @@ async function poll() {
       const next = Number(data.nextPollMs);
       delay = Number.isFinite(next) && next > 0
         ? Math.max(250, Math.min(POLL_MS, next)) : data.track ? POLL_MS : 1000;
-      render(data); failures = 0;
+      if (!data.refreshing) render(data);
+      failures = 0;
     }
   } catch {
     // Don't blank a healthy frame for a brief network interruption.
