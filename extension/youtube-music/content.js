@@ -68,8 +68,8 @@
       'ytd-watch-metadata #owner #channel-name', 'ytd-watch-metadata #channel-name yt-formatted-string',
       'ytd-watch-metadata #channel-name', '#upload-info #channel-name'
     ]);
-    const title = musicSite ? pageTitle : playerData?.title?.trim() || pageTitle;
-    const artist = musicSite ? pageArtist : playerData?.author?.trim() || pageArtist;
+    const title = musicSite ? pageTitle : pageTitle || playerData?.title?.trim() || '';
+    const artist = musicSite ? pageArtist : pageArtist || playerData?.author?.trim() || '';
     const videoId = currentVideoId(playerData);
     const imageElement = musicSite
       ? first(['ytmusic-player-bar #song-image img', 'ytmusic-player-bar img.image', 'ytmusic-player-bar img'])
