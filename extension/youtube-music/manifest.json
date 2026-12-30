@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "miusic YouTube bridge",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Send the currently playing YouTube or YouTube Music video to your miusic OBS widget.",
   "permissions": ["storage", "tabs"],
   "host_permissions": ["https://miusic.vercel.app/*", "https://www.youtube.com/*"],

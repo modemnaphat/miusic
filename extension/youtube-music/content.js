@@ -80,7 +80,9 @@
     const artist = musicSite ? pageArtist : pageArtist || playerData?.author?.trim() || '';
     const videoId = currentVideoId(playerData);
     const imageElement = musicSite
-      ? first(['ytmusic-player-bar #song-image img', 'ytmusic-player-bar #song-image',
+      ? first(['ytmusic-player-bar #thumbnail img', 'ytmusic-player-bar #thumbnail',
+        'ytmusic-player-page #song-image img', 'ytmusic-player-page #thumbnail img',
+        'ytmusic-player-page #song-image', 'ytmusic-player-bar #song-image img',
         'ytmusic-player-bar img.image', 'ytmusic-player-bar .image', 'ytmusic-player-bar img'])
       : null;
     const image = musicSite ? imageUrl(imageElement, true)
