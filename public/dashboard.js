@@ -22,7 +22,7 @@ function render() {
   const selectedKey = provider === 'ytmusic' ? youtubeWidgetKey : widgetKey;
   const demo = $('demo').checked || !selectedKey;
   $('preview').src = widgetUrl(demo);
-  $('preview-label').textContent = demo ? 'Demo preview' : provider === 'ytmusic' ? 'YouTube · YouTube Music · OBS' : 'Spotify · OBS';
+  $('preview-label').textContent = demo ? 'Demo preview' : provider === 'ytmusic' ? 'YouTube Music · OBS' : 'Spotify · OBS';
   $('widget-url').value = selectedKey ? widgetUrl(false, true) : '';
   $('copy').disabled = !selectedKey;
 }
@@ -54,7 +54,7 @@ async function load() {
     widgetKey = data.widgetKey || null;
     youtubeWidgetKey = data.youtubeWidgetKey || null;
     $('youtube-panel').hidden = !data.authenticated;
-    $('youtube-connection').textContent = data.youtubeConnected ? 'YouTube / YouTube Music extension is connected to this account.' : 'Create an extension key, then paste it into the YouTube bridge extension options.';
+    $('youtube-connection').textContent = data.youtubeConnected ? 'YouTube Music extension is connected to this account.' : 'Create an extension key, then paste it into the YouTube Music bridge extension options.';
     $('youtube-connect').textContent = data.youtubeConnected ? 'Rotate extension key' : 'Create extension key';
     $('youtube-disconnect').hidden = !data.youtubeConnected;
     $('youtube-key-panel').hidden = true;
@@ -88,7 +88,7 @@ $('youtube-connect').addEventListener('click', async () => {
     $('youtube-writer-key').value = data.writerKey;
     $('youtube-key-panel').hidden = false;
     $('youtube-disconnect').hidden = false;
-    $('youtube-connection').textContent = 'Key created. Paste it into the YouTube bridge extension options.';
+    $('youtube-connection').textContent = 'Key created. Paste it into the YouTube Music bridge extension options.';
     button.textContent = 'ออกคีย์ extension ใหม่';
     render();
     message('สร้างคีย์ extension แล้ว คีย์เดิมถูกยกเลิกแล้ว');

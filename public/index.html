@@ -29,13 +29,13 @@
 <label class="check"><input id="demo" type="checkbox" checked> แสดงเพลงตัวอย่างในหน้าพรีวิว</label>
 </section>
 </div>
-<section id="youtube-panel" class="panel youtube-panel" hidden><div class="section-heading"><span class="step">YT</span><h2>YouTube / YouTube Music</h2></div>
-<p id="youtube-connection">Extension จะส่งข้อมูลวิดีโอหรือเพลงที่กำลังเล่นจาก YouTube มาที่ widget</p>
+<section id="youtube-panel" class="panel youtube-panel" hidden><div class="section-heading"><span class="step">YT</span><h2>YouTube Music</h2></div>
+<p id="youtube-connection">Extension จะส่งชื่อเพลง ศิลปิน ปก และสถานะจาก YouTube Music มาที่ widget</p>
 <div class="actions"><button id="youtube-connect" class="button primary" type="button">สร้างหรือออกคีย์ extension ใหม่</button><button id="youtube-disconnect" class="button secondary" type="button" hidden>ยกเลิกการเชื่อม YouTube Music</button></div>
 <div id="youtube-key-panel" hidden><label for="youtube-writer-key">คีย์ extension (แสดงหลังสร้างหรือออกคีย์ใหม่เท่านั้น)</label><div class="url-row"><input id="youtube-writer-key" readonly><button id="youtube-copy-key" class="button secondary" type="button">คัดลอกคีย์</button></div></div>
 <p class="muted"><a href="https://github.com/modemnaphat/miusic/archive/refs/heads/main.zip">ดาวน์โหลด source ZIP</a> แล้วแตกไฟล์ เปิด Developer mode ใน Chrome/Edge เลือก Load unpacked แล้วเลือกโฟลเดอร์ <code>extension/youtube-music</code> จากนั้นเปิด Options ของ extension แล้ววางคีย์</p>
 </section><section class="panel export-panel"><div class="section-heading"><span class="step">03</span><h2>นำไปใช้ใน OBS</h2></div>
-<label for="source">เลือกแหล่งเพลงของ URL นี้</label><select id="source"><option value="spotify">Spotify</option><option value="ytmusic">YouTube / YouTube Music</option></select>
+<label for="source">เลือกแหล่งเพลงของ URL นี้</label><select id="source"><option value="spotify">Spotify</option><option value="ytmusic">YouTube Music</option></select>
 <label for="widget-url">URL ส่วนตัวสำหรับ Browser Source</label>
 <div class="url-row"><input id="widget-url" readonly placeholder="เชื่อม Spotify เพื่อสร้าง URL"><button id="copy" class="button primary" disabled>คัดลอก URL</button></div>
 <p class="muted">OBS → Sources → + → Browser → วาง URL → Width 1040 / Height 360</p>

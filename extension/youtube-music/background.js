@@ -3,7 +3,6 @@ let pending = null;
 let flushing = false;
 let activeTabId = null;
 const tabStates = new Map();
-const metadataCache = new Map();
 
 chrome.tabs.query({ active: true, lastFocusedWindow: true }, tabs => {
   if (activeTabId === null) activeTabId = tabs[0]?.id ?? null;
@@ -22,27 +21,6 @@ function enqueue(tabId, state) {
   void flush();
 }
 
-async function resolveYoutubeDetails(state) {
-  const id = state?.track?.id;
-  if (!/^[a-zA-Z0-9_-]{11}$/.test(id || '') || !state.track.url?.startsWith('https://www.youtube.com/')) return state;
-  let details = metadataCache.get(id);
-  if (!details) {
-    details = fetch('https://www.youtube.com/oembed?format=json&url=' +
-      encodeURIComponent('https://www.youtube.com/watch?v=' + id), {
-        credentials: 'omit', signal: AbortSignal.timeout(1800)
-      }).then(async response => {
-        if (!response.ok) return null;
-        const data = await response.json();
-        return typeof data.title === 'string' && typeof data.author_name === 'string'
-          ? { title: data.title, artist: data.author_name } : null;
-      }).catch(() => null);
-    metadataCache.set(id, details);
-    if (metadataCache.size > 100) metadataCache.delete(metadataCache.keys().next().value);
-  }
-  const resolved = await details;
-  return resolved ? { ...state, track: { ...state.track, ...resolved } } : state;
-}
-
 async function flush() {
   if (flushing) return;
   flushing = true;
@@ -50,7 +28,7 @@ async function flush() {
     while (pending) {
       const job = pending;
       pending = null;
-      const state = await resolveYoutubeDetails(job.state);
+      const state = job.state;
       // A newer video arrived while metadata was resolving. Skip posting the
       // old transition so the widget never combines a stale title and cover.
       if (job.tabId !== activeTabId || (pending && pending.tabId !== job.tabId) ||

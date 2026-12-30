@@ -1,7 +1,7 @@
 const params = new URLSearchParams(location.search);
 const demo = params.get('demo') === '1';
 const provider = params.get('provider') === 'ytmusic' ? 'ytmusic' : 'spotify';
-const providerName = provider === 'ytmusic' ? 'YouTube' : 'Spotify';
+const providerName = provider === 'ytmusic' ? 'YouTube Music' : 'Spotify';
 if (params.get('scale') === '2') document.body.classList.add('render-2x');
 const key = new URLSearchParams(location.hash.slice(1)).get('key');
 // A rotated URL changes only the fragment, so the browser keeps this document.
@@ -139,7 +139,7 @@ function render(data) {
   $('title').textContent = track.title;
   $('artist').textContent = track.artist;
   $('state').textContent = demo ? 'DEMO · NOW PLAYING' : data.playing ? 'NOW PLAYING' : 'Paused';
-  const safeUrl = provider === 'ytmusic' ? /^https:\/\/(?:music\.youtube\.com|www\.youtube\.com|m\.youtube\.com)\/(?:watch|playlist|shorts|live)/.test(track.url)
+  const safeUrl = provider === 'ytmusic' ? /^https:\/\/music\.youtube\.com\/(?:watch|playlist)/.test(track.url)
     : /^https:\/\/open\.spotify\.com\//.test(track.url);
   $('service-link').href = safeUrl ? track.url : provider === 'ytmusic' ? 'https://music.youtube.com/' : 'https://open.spotify.com/';
   $('service-link').textContent = providerName;
