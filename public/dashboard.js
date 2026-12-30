@@ -63,6 +63,7 @@ async function load() {
   } catch (error) { $('connection').textContent = 'ตรวจสอบสถานะไม่สำเร็จ ลองโหลดหน้าใหม่'; message(error.message, true); }
 }
 $('demo').addEventListener('change', render);
+$('source').addEventListener('change', render);
 ['theme', 'hide-paused'].forEach(id => $(id).addEventListener('change', () => {
   render();
   if (!authenticated || !widgetKey) return;
