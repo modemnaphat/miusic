@@ -42,6 +42,15 @@
   function currentVideo() {
     return document.querySelector('#movie_player video.html5-main-video') || document.querySelector('video.html5-main-video') || document.querySelector('ytmusic-player video') || document.querySelector('video');
   }
+  function currentVideoId() {
+    try {
+      const id = document.querySelector('#movie_player')?.getVideoData?.().video_id;
+      if (typeof id === 'string' && id) return id;
+    } catch {}
+    const pageUrl = new URL(location.href);
+    return pageUrl.searchParams.get('v') || pageUrl.pathname.match(/^\/(?:shorts|live|embed)\/([^/?]+)/)?.[1] ||
+      document.querySelector('ytd-watch-flexy')?.getAttribute('video-id') || '';
+  }
   function readState() {
     const video = currentVideo();
     const musicSite = location.hostname === 'music.youtube.com';
@@ -54,12 +63,13 @@
       'ytd-watch-metadata #owner #channel-name', 'ytd-watch-metadata #channel-name yt-formatted-string',
       'ytd-watch-metadata #channel-name', '#upload-info #channel-name'
     ]);
+    const videoId = currentVideoId();
     const imageElement = musicSite
       ? first(['ytmusic-player-bar #song-image img', 'ytmusic-player-bar img.image', 'ytmusic-player-bar img'])
       : null;
-    const image = imageUrl(imageElement, musicSite);
-    const pageUrl = new URL(location.href);
-    const videoId = pageUrl.searchParams.get('v') || pageUrl.pathname.match(/^\/(?:shorts|live|embed)\/([^/?]+)/)?.[1] || '';
+    const image = musicSite ? imageUrl(imageElement, true)
+      : videoId ? `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`
+        : imageUrl(imageElement, false);
     const id = videoId || title;
     const duration = Number.isFinite(video?.duration) ? Math.round(video.duration * 1000) : 0;
     const progress = Number.isFinite(video?.currentTime) ? Math.round(video.currentTime * 1000) : 0;
@@ -87,6 +97,9 @@
       barObserver.disconnect();
       barObserver.observe(playerBar, { childList: true, subtree: true, characterData: true,
         attributes: true, attributeFilter: ['src', 'srcset'] });
+      playerBar.addEventListener('load', event => {
+        if (event.target instanceof HTMLImageElement) send(readState());
+      }, true);
     }
     const video = currentVideo();
     if (!video || video === lastVideo) return;
