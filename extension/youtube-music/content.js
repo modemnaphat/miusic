@@ -22,21 +22,32 @@
     return (element?.innerText || element?.textContent || '').replace(/\s+/g, ' ').trim();
   }
   function currentVideo() {
-    return document.querySelector('video.html5-main-video') || document.querySelector('ytmusic-player video') || document.querySelector('video');
+    return document.querySelector('#movie_player video.html5-main-video') || document.querySelector('video.html5-main-video') || document.querySelector('ytmusic-player video') || document.querySelector('video');
   }
   function readState() {
     const video = currentVideo();
-    const title = textOf(['ytmusic-player-bar .title', 'ytmusic-player-bar #title', 'ytmusic-player-bar [slot="title"]']) ||
-      (video ? (document.title || '').replace(/\s+-\s+YouTube Music\s*$/, '').trim() : '');
-    const artist = textOf(['ytmusic-player-bar .subtitle', 'ytmusic-player-bar .byline', 'ytmusic-player-bar #byline', 'ytmusic-player-bar [slot="subtitle"]']);
-    const imageElement = first(['ytmusic-player-bar #song-image img', 'ytmusic-player-bar img.image', 'ytmusic-player-bar img']);
-    const image = imageElement?.currentSrc || imageElement?.src || '';
-    const videoId = new URL(location.href).searchParams.get('v') || '';
+    const musicSite = location.hostname === 'music.youtube.com';
+    const title = textOf([
+      'ytmusic-player-bar .title', 'ytmusic-player-bar #title', 'ytmusic-player-bar [slot="title"]',
+      'ytd-watch-metadata h1 yt-formatted-string', 'ytd-watch-metadata h1', '#title h1'
+    ]) || (video ? (document.title || '').replace(/\s+-\s+YouTube(?: Music)?\s*$/, '').trim() : '');
+    const artist = textOf([
+      'ytmusic-player-bar .subtitle', 'ytmusic-player-bar .byline', 'ytmusic-player-bar #byline', 'ytmusic-player-bar [slot="subtitle"]',
+      'ytd-watch-metadata #owner #channel-name', 'ytd-watch-metadata #channel-name yt-formatted-string',
+      'ytd-watch-metadata #channel-name', '#upload-info #channel-name'
+    ]);
+    const imageElement = musicSite
+      ? first(['ytmusic-player-bar #song-image img', 'ytmusic-player-bar img.image', 'ytmusic-player-bar img'])
+      : null;
+    const image = imageElement?.currentSrc || imageElement?.src ||
+      document.querySelector('meta[property="og:image"]')?.content || video?.poster || '';
+    const pageUrl = new URL(location.href);
+    const videoId = pageUrl.searchParams.get('v') || pageUrl.pathname.match(/^\/(?:shorts|live|embed)\/([^/?]+)/)?.[1] || '';
     const id = videoId || title;
     const duration = Number.isFinite(video?.duration) ? Math.round(video.duration * 1000) : 0;
     const progress = Number.isFinite(video?.currentTime) ? Math.round(video.currentTime * 1000) : 0;
     const playing = Boolean(video && !video.paused && !video.ended);
-    const trackUrl = videoId ? 'https://music.youtube.com/watch?v=' + encodeURIComponent(videoId) : '';
+    const trackUrl = videoId ? (musicSite ? 'https://music.youtube.com/watch?v=' : 'https://www.youtube.com/watch?v=') + encodeURIComponent(videoId) : '';
     const track = title ? { id, title, artist, image, url: trackUrl } : null;
     return { playing, progress, duration, track };
   }
@@ -53,7 +64,7 @@
     chrome.runtime.sendMessage({ type: 'miusic-youtube-state', state }).catch(() => {});
   }
   function bindVideo() {
-    const playerBar = document.querySelector('ytmusic-player-bar');
+    const playerBar = document.querySelector('ytmusic-player-bar') || document.querySelector('ytd-watch-metadata');
     if (playerBar && playerBar !== observedBar) {
       observedBar = playerBar;
       barObserver.disconnect();
