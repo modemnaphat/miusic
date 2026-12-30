@@ -22,8 +22,11 @@
     return (element?.innerText || element?.textContent || '').replace(/\s+/g, ' ').trim();
   }
   function imageUrl(element, musicSite) {
-    let value = element?.getAttribute('src') || element?.currentSrc || element?.src ||
-      document.querySelector('meta[property="og:image"]')?.content || currentVideo()?.poster || '';
+    const video = currentVideo();
+    let value = musicSite
+      ? element?.currentSrc || element?.src || element?.getAttribute('src') || ''
+      : video?.poster || document.querySelector('meta[property="og:image"]')?.content || '';
+    value ||= element?.currentSrc || element?.src || element?.getAttribute('src') || '';
     if (!musicSite || !value) return value;
     try {
       const url = new URL(value, location.href);
