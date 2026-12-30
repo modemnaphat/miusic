@@ -23,10 +23,18 @@
   }
   function imageUrl(element, musicSite) {
     const video = currentVideo();
-    let value = musicSite
-      ? element?.currentSrc || element?.src || element?.getAttribute('src') || ''
-      : video?.poster || document.querySelector('meta[property="og:image"]')?.content || '';
-    value ||= element?.currentSrc || element?.src || element?.getAttribute('src') || '';
+    const pageImage = document.querySelector('meta[property="og:image"]')?.content || video?.poster || '';
+    const candidates = musicSite
+      ? [element?.currentSrc, element?.src, element?.getAttribute('src'), pageImage]
+      : [video?.poster, pageImage, element?.currentSrc, element?.src, element?.getAttribute('src')];
+    let value = '';
+    for (const candidate of candidates) {
+      if (typeof candidate !== 'string' || !candidate) continue;
+      try {
+        const parsed = new URL(candidate, location.href);
+        if (parsed.protocol === 'https:') { value = parsed.href; break; }
+      } catch {}
+    }
     if (!musicSite || !value) return value;
     try {
       const url = new URL(value, location.href);
@@ -72,7 +80,8 @@
     const artist = musicSite ? pageArtist : pageArtist || playerData?.author?.trim() || '';
     const videoId = currentVideoId(playerData);
     const imageElement = musicSite
-      ? first(['ytmusic-player-bar #song-image img', 'ytmusic-player-bar img.image', 'ytmusic-player-bar img'])
+      ? first(['ytmusic-player-bar #song-image img', 'ytmusic-player-bar #song-image',
+        'ytmusic-player-bar img.image', 'ytmusic-player-bar .image', 'ytmusic-player-bar img'])
       : null;
     const image = musicSite ? imageUrl(imageElement, true)
       : videoId ? `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`
