@@ -42,11 +42,15 @@
   function currentVideo() {
     return document.querySelector('#movie_player video.html5-main-video') || document.querySelector('video.html5-main-video') || document.querySelector('ytmusic-player video') || document.querySelector('video');
   }
-  function currentVideoId() {
+  function currentPlayerData() {
     try {
-      const id = document.querySelector('#movie_player')?.getVideoData?.().video_id;
-      if (typeof id === 'string' && id) return id;
+      return document.querySelector('#movie_player')?.getVideoData?.() || null;
     } catch {}
+    return null;
+  }
+  function currentVideoId(playerData) {
+    const playerId = playerData?.video_id;
+    if (typeof playerId === 'string' && playerId) return playerId;
     const pageUrl = new URL(location.href);
     return pageUrl.searchParams.get('v') || pageUrl.pathname.match(/^\/(?:shorts|live|embed)\/([^/?]+)/)?.[1] ||
       document.querySelector('ytd-watch-flexy')?.getAttribute('video-id') || '';
@@ -54,16 +58,19 @@
   function readState() {
     const video = currentVideo();
     const musicSite = location.hostname === 'music.youtube.com';
-    const title = textOf([
+    const playerData = musicSite ? null : currentPlayerData();
+    const pageTitle = textOf([
       'ytmusic-player-bar .title', 'ytmusic-player-bar #title', 'ytmusic-player-bar [slot="title"]',
       'ytd-watch-metadata h1 yt-formatted-string', 'ytd-watch-metadata h1', '#title h1'
     ]) || (video ? (document.title || '').replace(/\s+-\s+YouTube(?: Music)?\s*$/, '').trim() : '');
-    const artist = textOf([
+    const pageArtist = textOf([
       'ytmusic-player-bar .subtitle', 'ytmusic-player-bar .byline', 'ytmusic-player-bar #byline', 'ytmusic-player-bar [slot="subtitle"]',
       'ytd-watch-metadata #owner #channel-name', 'ytd-watch-metadata #channel-name yt-formatted-string',
       'ytd-watch-metadata #channel-name', '#upload-info #channel-name'
     ]);
-    const videoId = currentVideoId();
+    const title = musicSite ? pageTitle : playerData?.title?.trim() || pageTitle;
+    const artist = musicSite ? pageArtist : playerData?.author?.trim() || pageArtist;
+    const videoId = currentVideoId(playerData);
     const imageElement = musicSite
       ? first(['ytmusic-player-bar #song-image img', 'ytmusic-player-bar img.image', 'ytmusic-player-bar img'])
       : null;
