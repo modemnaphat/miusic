@@ -24,8 +24,23 @@
   function imageUrl(element, musicSite) {
     const video = currentVideo();
     const pageImage = document.querySelector('meta[property="og:image"]')?.content || video?.poster || '';
+    let mediaArtwork = '';
+    if (musicSite) {
+      try {
+        const artwork = [...(navigator.mediaSession?.metadata?.artwork || [])]
+          .filter(item => typeof item.src === 'string' && item.src);
+        artwork.sort((a, b) => {
+          const size = item => {
+            const match = /^(\d+)x(\d+)$/.exec(item.sizes || '');
+            return match ? Number(match[1]) * Number(match[2]) : 0;
+          };
+          return size(b) - size(a);
+        });
+        mediaArtwork = artwork[0]?.src || '';
+      } catch {}
+    }
     const candidates = musicSite
-      ? [element?.currentSrc, element?.src, element?.getAttribute('src'), pageImage]
+      ? [mediaArtwork, element?.currentSrc, element?.src, element?.getAttribute('src'), pageImage]
       : [video?.poster, pageImage, element?.currentSrc, element?.src, element?.getAttribute('src')];
     let value = '';
     for (const candidate of candidates) {
