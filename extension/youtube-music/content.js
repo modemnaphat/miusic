@@ -121,6 +121,10 @@
     bindVideo();
   });
   observer.observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') send(readState(), true);
+  });
+  window.addEventListener('focus', () => send(readState(), true));
   bindVideo();
   setInterval(() => {
     bindVideo();
