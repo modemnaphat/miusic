@@ -21,6 +21,21 @@
     const element = first(selectors);
     return (element?.innerText || element?.textContent || '').replace(/\s+/g, ' ').trim();
   }
+  function imageUrl(element, musicSite) {
+    let value = element?.getAttribute('src') || element?.currentSrc || element?.src ||
+      document.querySelector('meta[property="og:image"]')?.content || currentVideo()?.poster || '';
+    if (!musicSite || !value) return value;
+    try {
+      const url = new URL(value, location.href);
+      if (url.hostname.endsWith('googleusercontent.com')) {
+        url.pathname = url.pathname.replace(/=w\d+-h\d+[^/]*$/, '=w512-h512-l90-rj')
+          .replace(/=s\d+[^/]*$/, '=s512');
+        if (!/=(?:w\d+-h\d+|s\d+)(?:-|$)/.test(url.pathname)) url.pathname += '=w512-h512-l90-rj';
+        value = url.href;
+      }
+    } catch {}
+    return value;
+  }
   function currentVideo() {
     return document.querySelector('#movie_player video.html5-main-video') || document.querySelector('video.html5-main-video') || document.querySelector('ytmusic-player video') || document.querySelector('video');
   }
@@ -39,8 +54,7 @@
     const imageElement = musicSite
       ? first(['ytmusic-player-bar #song-image img', 'ytmusic-player-bar img.image', 'ytmusic-player-bar img'])
       : null;
-    const image = imageElement?.currentSrc || imageElement?.src ||
-      document.querySelector('meta[property="og:image"]')?.content || video?.poster || '';
+    const image = imageUrl(imageElement, musicSite);
     const pageUrl = new URL(location.href);
     const videoId = pageUrl.searchParams.get('v') || pageUrl.pathname.match(/^\/(?:shorts|live|embed)\/([^/?]+)/)?.[1] || '';
     const id = videoId || title;
@@ -68,7 +82,8 @@
     if (playerBar && playerBar !== observedBar) {
       observedBar = playerBar;
       barObserver.disconnect();
-      barObserver.observe(playerBar, { childList: true, subtree: true, characterData: true });
+      barObserver.observe(playerBar, { childList: true, subtree: true, characterData: true,
+        attributes: true, attributeFilter: ['src', 'srcset'] });
     }
     const video = currentVideo();
     if (!video || video === lastVideo) return;
