@@ -97,16 +97,22 @@
     return { playing, progress, duration, track };
   }
   function send(state, force = false) {
-    const identity = state.track ? [state.track.id, state.track.title, state.track.artist, state.track.image].join('|') : '';
-    const changed = identity !== lastIdentity || state.playing !== lastPlaying;
-    const heartbeat = state.track && Date.now() - lastSentAt >= 10000;
-    const seeked = state.playing && Math.abs(state.progress - lastProgress) > 2500 && Date.now() - lastSentAt > 1500;
+    if (!state || typeof state !== 'object') return;
+    const progress = Number.isFinite(state.progress) ? Math.max(0, state.progress) : 0;
+    const duration = Number.isFinite(state.duration) ? Math.max(0, state.duration) : 0;
+    const playing = Boolean(state.playing && state.track);
+    const track = state.track && typeof state.track === 'object' ? state.track : null;
+    const safeState = { playing, progress, duration, track };
+    const identity = track ? [track.id, track.title, track.artist, track.image].join('|') : '';
+    const changed = identity !== lastIdentity || playing !== lastPlaying;
+    const heartbeat = track && Date.now() - lastSentAt >= 10000;
+    const seeked = playing && Math.abs(progress - lastProgress) > 2500 && Date.now() - lastSentAt > 1500;
     if (!force && !changed && !heartbeat && !seeked) return;
     lastIdentity = identity;
-    lastPlaying = state.playing;
-    lastProgress = state.progress;
+    lastPlaying = playing;
+    lastProgress = progress;
     lastSentAt = Date.now();
-    chrome.runtime.sendMessage({ type: 'miusic-youtube-state', state }).catch(() => {});
+    try { chrome.runtime.sendMessage({ type: 'miusic-youtube-state', state: safeState }).catch(() => {}); } catch {}
   }
   function bindVideo() {
     const playerBar = document.querySelector('ytmusic-player-bar') || document.querySelector('ytd-watch-metadata');
