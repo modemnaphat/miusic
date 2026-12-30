@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "miusic YouTube Music bridge",
+  "version": "1.0.0",
+  "description": "Send the current YouTube Music track to your miusic OBS widget.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://miusic.vercel.app/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{
+    "matches": ["https://music.youtube.com/*"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }],
+  "action": { "default_popup": "popup.html" },
+  "options_page": "options.html"
+}

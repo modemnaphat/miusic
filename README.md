@@ -154,3 +154,13 @@ node scripts/build.js
 
 ## TODO
 - [ ] พิจารณาการเปิดให้บุคคลทั่วไปใช้งาน: ตรวจสิทธิ์ Spotify Extended Quota และทางเลือกสำหรับการใช้งานส่วนตัวแยกโปรเจกต์ (พักไว้ตามคำขอ ยังไม่ดำเนินการ)
+## YouTube Music widget
+
+YouTube Music uses a Chrome/Edge extension because Google does not provide a public API for reading playback from an existing YouTube Music tab. The extension reads the player page in the browser, sends only title, artist, cover URL, playback state, and progress to miusic, and never reads Google cookies or audio.
+
+1. Sign in to the miusic dashboard with Spotify, then choose **Create extension key** in the YouTube Music panel.
+2. Download the repository ZIP and extract it. In Chrome or Edge, open Extensions, enable Developer mode, choose **Load unpacked**, and select `extension/youtube-music`.
+3. Open the extension Options and paste the key from the dashboard. Rotating the key revokes the previous extension key.
+4. Keep the extension enabled, open `music.youtube.com`, and play a song. In the dashboard, choose **YouTube Music** as the source and copy its OBS URL.
+
+The extension sends updates when the track or play state changes, with a 10-second heartbeat while a track is active. The widget polls the latest snapshot every 2 seconds and replaces it with the placeholder if updates stop for 20 seconds. Disconnecting YouTube Music revokes both the extension and widget keys.

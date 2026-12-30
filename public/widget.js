@@ -1,5 +1,7 @@
 const params = new URLSearchParams(location.search);
 const demo = params.get('demo') === '1';
+const provider = params.get('provider') === 'ytmusic' ? 'ytmusic' : 'spotify';
+const providerName = provider === 'ytmusic' ? 'YouTube Music' : 'Spotify';
 if (params.get('scale') === '2') document.body.classList.add('render-2x');
 const key = new URLSearchParams(location.hash.slice(1)).get('key');
 // A rotated URL changes only the fragment, so the browser keeps this document.
@@ -87,9 +89,10 @@ function placeholder() {
   resetCoverPalette();
   $('fallback').hidden = false;
   $('title').textContent = 'Not playing';
-  $('artist').textContent = 'Play something on Spotify';
+  $('artist').textContent = 'Play something on ' + providerName;
   $('state').textContent = 'READY';
-  $('spotify').href = 'https://open.spotify.com/';
+  $('service-link').href = provider === 'ytmusic' ? 'https://music.youtube.com/' : 'https://open.spotify.com/';
+  $('service-link').textContent = providerName;
   $('elapsed').textContent = '0:00';
   $('duration').textContent = '0:00';
   $('progress').style.width = '0%';
@@ -136,7 +139,10 @@ function render(data) {
   $('title').textContent = track.title;
   $('artist').textContent = track.artist;
   $('state').textContent = demo ? 'DEMO · NOW PLAYING' : data.playing ? 'NOW PLAYING' : 'Paused';
-  $('spotify').href = /^https:\/\/open\.spotify\.com\//.test(track.url) ? track.url : 'https://open.spotify.com/';
+  const safeUrl = provider === 'ytmusic' ? /^https:\/\/music\.youtube\.com\/(watch|playlist)/.test(track.url)
+    : /^https:\/\/open\.spotify\.com\//.test(track.url);
+  $('service-link').href = safeUrl ? track.url : provider === 'ytmusic' ? 'https://music.youtube.com/' : 'https://open.spotify.com/';
+  $('service-link').textContent = providerName;
   $('cover').hidden = true; $('fallback').hidden = false;
   if (track.image && /^https:\/\//.test(track.image)) {
     if ($('cover').getAttribute('src') !== track.image) $('cover').src = track.image;
@@ -171,7 +177,7 @@ async function poll() {
   if (!key) { hide(); return; }
   let delay = POLL_MS;
   try {
-    const res = await fetch('/api/playing', { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store', signal: AbortSignal.timeout(12000) });
+    const res = await fetch(provider === 'ytmusic' ? '/api/youtube-playing' : '/api/playing', { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store', signal: AbortSignal.timeout(12000) });
     if (res.status === 429) {
       delay = retryDelay(res, 30000);
     } else if (res.status === 503) {

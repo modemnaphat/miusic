@@ -1,23 +1,30 @@
 const $ = id => document.getElementById(id);
 let widgetKey = null;
+let youtubeWidgetKey = null;
 let authenticated = false;
 let saveQueue = Promise.resolve();
 function message(text, error = false) { $('message').textContent = text; $('message').classList.toggle('error', error); }
-function widgetUrl(demo = false, highResolution = false) {
+function widgetUrl(demo = false, highResolution = false, provider = $('source').value) {
   const url = new URL('/widget.html', location.origin);
   url.searchParams.set('theme', $('theme').value);
+  if (provider === 'ytmusic') url.searchParams.set('provider', 'ytmusic');
   if (highResolution) url.searchParams.set('scale', '2');
   url.searchParams.set('hidePaused', $('hide-paused').checked ? '1' : '0');
   if (demo) url.searchParams.set('demo', '1');
-  else if (widgetKey) url.hash = new URLSearchParams({ key: widgetKey }).toString();
+  else {
+    const key = provider === 'ytmusic' ? youtubeWidgetKey : widgetKey;
+    if (key) url.hash = new URLSearchParams({ key }).toString();
+  }
   return url.href;
 }
 function render() {
-  const demo = $('demo').checked || !widgetKey;
+  const provider = $('source').value;
+  const selectedKey = provider === 'ytmusic' ? youtubeWidgetKey : widgetKey;
+  const demo = $('demo').checked || !selectedKey;
   $('preview').src = widgetUrl(demo);
-  $('preview-label').textContent = demo ? 'เพลงตัวอย่าง' : 'เพลงจาก Spotify · อัปเดตประมาณทุก 2 วินาที';
-  $('widget-url').value = widgetKey ? widgetUrl(false, true) : '';
-  $('copy').disabled = !widgetKey;
+  $('preview-label').textContent = demo ? 'Demo preview' : provider === 'ytmusic' ? 'YouTube Music · OBS' : 'Spotify · OBS';
+  $('widget-url').value = selectedKey ? widgetUrl(false, true) : '';
+  $('copy').disabled = !selectedKey;
 }
 async function api(action, method = 'GET', body) {
   const response = await fetch('/api/' + action, { method, cache: 'no-store',
@@ -45,6 +52,12 @@ async function load() {
       : data.connected ? 'เชื่อมต่อแล้ว · ' + data.name
       : data.needsReconnect ? 'สิทธิ์หมดอายุ กรุณาเชื่อมบัญชีอีกครั้ง' : 'เข้าสู่ระบบด้วย Spotify ของคุณเพื่อเริ่มใช้งาน';
     widgetKey = data.widgetKey || null;
+    youtubeWidgetKey = data.youtubeWidgetKey || null;
+    $('youtube-panel').hidden = !data.authenticated;
+    $('youtube-connection').textContent = data.youtubeConnected ? 'YouTube Music extension is connected to this account.' : 'Create an extension key, then paste it into the YouTube Music extension options.';
+    $('youtube-connect').textContent = data.youtubeConnected ? 'Rotate extension key' : 'Create extension key';
+    $('youtube-disconnect').hidden = !data.youtubeConnected;
+    $('youtube-key-panel').hidden = true;
     if (data.connected) $('demo').checked = false;
     render();
   } catch (error) { $('connection').textContent = 'ตรวจสอบสถานะไม่สำเร็จ ลองโหลดหน้าใหม่'; message(error.message, true); }
@@ -64,6 +77,38 @@ $('demo').addEventListener('change', render);
 $('copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(widgetUrl(false, true)); message('คัดลอกแล้ว นำไปวางใน Browser Source ของ OBS ได้เลย'); }
   catch { $('widget-url').select(); message('คัดลอกอัตโนมัติไม่ได้ กด Ctrl+C จากช่อง URL ได้เลย'); }
+});
+$('youtube-connect').addEventListener('click', async () => {
+  if (!$('youtube-disconnect').hidden && !confirm('Rotate the extension key? The current extension key will stop working.')) return;
+  const button = $('youtube-connect'); button.disabled = true;
+  try {
+    const data = await api('youtube-connect', 'POST');
+    youtubeWidgetKey = data.widgetKey;
+    $('youtube-writer-key').value = data.writerKey;
+    $('youtube-key-panel').hidden = false;
+    $('youtube-disconnect').hidden = false;
+    $('youtube-connection').textContent = 'Key created. Paste it into the YouTube Music extension options.';
+    button.textContent = 'ออกคีย์ extension ใหม่';
+    render();
+    message('สร้างคีย์ extension แล้ว คีย์เดิมถูกยกเลิกแล้ว');
+  } catch (error) { message(error.message, true); }
+  finally { button.disabled = false; }
+});
+$('youtube-copy-key').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('youtube-writer-key').value); message('คัดลอกคีย์ extension แล้ว'); }
+  catch { $('youtube-writer-key').select(); message('กด Ctrl+C เพื่อคัดลอกคีย์ extension'); }
+});
+$('youtube-disconnect').addEventListener('click', async () => {
+  if (!confirm('Disconnect YouTube Music and revoke its extension and OBS keys?')) return;
+  try {
+    await api('youtube-disconnect', 'POST');
+    youtubeWidgetKey = null;
+    $('youtube-writer-key').value = '';
+    $('youtube-key-panel').hidden = true;
+    $('youtube-disconnect').hidden = true;
+    $('youtube-connection').textContent = 'YouTube Music is disconnected.';
+    render(); message('ยกเลิกคีย์ YouTube Music แล้ว');
+  } catch (error) { message(error.message, true); }
 });
 async function action(name, notice) {
   const button = $(name); button.disabled = true;

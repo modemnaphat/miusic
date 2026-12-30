@@ -6,7 +6,7 @@ body.vinyl-mode .art{border-radius:50%;background:#273a30;-webkit-mask-image:rad
 body.vinyl-mode .art img{object-fit:cover}
 body.vinyl-mode .art::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:repeating-radial-gradient(circle,transparent 0 7px,#0002 8px,transparent 9px);box-shadow:inset 0 0 0 2px #ffffff26}
 body.vinyl-mode .art .vinyl{inset:0}
-body.vinyl-mode #spotify{display:none}
+body.vinyl-mode #service-link{display:none}
 @keyframes record-spin{to{transform:rotate(360deg)}}
 /* Keep the deck and tonearm stationary; only the record rotates. */
 .turntable{display:contents}.tonearm{display:none}
