@@ -1,14 +1,40 @@
 const DEFAULT_API = 'https://miusic.vercel.app';
 let pending = null;
 let flushing = false;
+const metadataCache = new Map();
+
+async function resolveYoutubeDetails(state) {
+  const id = state?.track?.id;
+  if (!/^[a-zA-Z0-9_-]{11}$/.test(id || '') || !state.track.url?.startsWith('https://www.youtube.com/')) return state;
+  let details = metadataCache.get(id);
+  if (!details) {
+    details = fetch('https://www.youtube.com/oembed?format=json&url=' +
+      encodeURIComponent('https://www.youtube.com/watch?v=' + id), {
+        credentials: 'omit', signal: AbortSignal.timeout(1800)
+      }).then(async response => {
+        if (!response.ok) return null;
+        const data = await response.json();
+        return typeof data.title === 'string' && typeof data.author_name === 'string'
+          ? { title: data.title, artist: data.author_name } : null;
+      }).catch(() => null);
+    metadataCache.set(id, details);
+    if (metadataCache.size > 100) metadataCache.delete(metadataCache.keys().next().value);
+  }
+  const resolved = await details;
+  return resolved ? { ...state, track: { ...state.track, ...resolved } } : state;
+}
 
 async function flush() {
   if (flushing) return;
   flushing = true;
   try {
     while (pending) {
-      const state = pending;
+      let state = pending;
       pending = null;
+      state = await resolveYoutubeDetails(state);
+      // A newer video arrived while metadata was resolving. Skip posting the
+      // old transition so the widget never combines a stale title and cover.
+      if (pending?.track?.id && pending.track.id !== state.track?.id) continue;
       const { writerKey = '' } = await chrome.storage.local.get(['writerKey']);
       if (!writerKey) {
         await chrome.storage.local.set({ bridgeStatus: { ok: false, message: 'Add the extension key in Options.', at: Date.now() } });
